@@ -77,8 +77,7 @@ A **Pre-Edit Template** defines the rules and actions that an AI agent can apply
 * Cut silent or irrelevant sections
 * Apply video filters
 * Adjust brightness and contrast
-* Apply zoom effects
-* Configure video transparency
+
 
 ### 3.5. Edit Templates
 An **Edit Template** defines the visual, audio, and creative elements that an AI agent can apply during the editing phase. These templates focus on enhancing the video with additional content and visual effects.
@@ -91,6 +90,8 @@ An **Edit Template** defines the visual, audio, and creative elements that an AI
 * Display text overlays
 * Create image compositions
 * Apply transitions and animations
+* Apply zoom effects
+* Configure video transparency
 
 ---
 
