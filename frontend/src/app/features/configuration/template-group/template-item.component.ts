@@ -6,12 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { GroupItem, TemplateGroup } from '../../../core/models/group';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { TemplatePickerComponent } from './template-picker.component';
 
 @Component({
   selector: 'template-item-component',
@@ -22,7 +22,6 @@ import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/
     MatCardModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatTooltipModule,
     MatDialogModule,
   ],
   templateUrl: './template-item.component.html',
@@ -62,6 +61,26 @@ export class TemplateItemComponent implements OnInit {
         this.error = err.message;
         this.notifications.error(err.message);
       },
+    });
+  }
+
+  addTemplate(): void {
+    const excludeTemplateIds = this.items.map((i) => i.templateId);
+    const ref = this.dialog.open(TemplatePickerComponent, {
+      width: '440px',
+      data: { excludeTemplateIds },
+    });
+    ref.afterClosed().subscribe((templateId: number | null) => {
+      if (!templateId) {
+        return;
+      }
+      this.groupService.addItem(this.groupId, templateId, 0).subscribe({
+        next: () => {
+          this.notifications.success('Template added');
+          this.load();
+        },
+        error: (err) => this.notifications.error(err.message),
+      });
     });
   }
 

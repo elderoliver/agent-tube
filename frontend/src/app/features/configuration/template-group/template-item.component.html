@@ -7,7 +7,7 @@
       <h1>{{ group?.name || 'Group' }}</h1>
       <p class="subtitle" *ngIf="group?.description">{{ group?.description }}</p>
     </div>
-    <button mat-raised-button color="primary" disabled matTooltip="Create templates first">
+    <button mat-raised-button color="primary" (click)="addTemplate()">
       <mat-icon>add</mat-icon> Add Template
     </button>
   </header>
@@ -20,7 +20,7 @@
   </div>
 
   <div *ngIf="!loading && !error && items.length === 0" class="state-message">
-    <p>No templates in this group yet. Templates can be added after they are created (Step 4).</p>
+    <p>No templates in this group yet.</p>
   </div>
 
   <div *ngIf="!loading && !error && items.length > 0" class="item-list">
