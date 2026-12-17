@@ -1,0 +1,85 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatStepperModule } from '@angular/material/stepper';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Project } from '../../core/models/project';
+import { ProjectService } from '../../core/services/project.service';
+import { NotificationService } from '../../core/services/notification.service';
+
+@Component({
+  selector: 'view-work-component',
+  imports: [
+    CommonModule,
+    RouterLink,
+    MatStepperModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+  ],
+  templateUrl: './view-work.component.html',
+  styleUrls: ['./view-work.component.scss'],
+})
+export class ViewWorkComponent implements OnInit {
+  project: Project | null = null;
+  loading = true;
+  error: string | null = null;
+
+  constructor(
+    private route: ActivatedRoute,
+    private projectService: ProjectService,
+    private notifications: NotificationService,
+  ) {}
+
+  ngOnInit(): void {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!id) {
+      this.error = 'Invalid project id.';
+      this.loading = false;
+      return;
+    }
+    this.load(id);
+  }
+
+  load(id: number): void {
+    this.loading = true;
+    this.error = null;
+    this.projectService.getById(id).subscribe({
+      next: (project) => {
+        this.project = project;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        this.error = err.message;
+        this.notifications.error(err.message);
+      },
+    });
+  }
+
+  get currentStepIndex(): number {
+    if (!this.project) {
+      return 0;
+    }
+    const { step, status } = this.project;
+    if (step >= 3 || status === 'DONE') {
+      return 5;
+    }
+    if (step >= 2) {
+      return 4;
+    }
+    if (step >= 1) {
+      return 3;
+    }
+    if (status === 'UPLOADED') {
+      return 1;
+    }
+    if (status === 'SETTINGS_SAVED') {
+      return 2;
+    }
+    if (status && (status.startsWith('PRE_EDIT') || status.startsWith('EDIT'))) {
+      return 3;
+    }
+    return 0;
+  }
+}

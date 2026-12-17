@@ -1,0 +1,12 @@
+import { Routes } from '@angular/router';
+import { MainComponent } from './features/main/main.component';
+import { StartComponent } from './features/start/start.component';
+import { ViewWorkComponent } from './features/view-work/view-work.component';
+
+export const routes: Routes = [
+  { path: '', component: MainComponent },
+  { path: 'project/new', component: StartComponent },
+  { path: 'project/:id', component: ViewWorkComponent },
+  { path: '**', redirectTo: '' },
+];
+

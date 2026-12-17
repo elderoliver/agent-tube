@@ -1,0 +1,28 @@
+<div class="start-shell">
+  <mat-card class="start-card">
+    <mat-card-header>
+      <mat-card-title>Start a New Project</mat-card-title>
+      <mat-card-subtitle>Give your project a name to begin the editing workflow.</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Project name</mat-label>
+          <input matInput formControlName="name" placeholder="e.g. My Summer Vlog" />
+          <mat-error *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">
+            Project name is required.
+          </mat-error>
+        </mat-form-field>
+
+        <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+
+        <div class="actions">
+          <button mat-button type="button" routerLink="/">Cancel</button>
+          <button mat-raised-button color="primary" type="submit" [disabled]="submitting">
+            Create Project
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

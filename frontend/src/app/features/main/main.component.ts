@@ -1,0 +1,12 @@
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { RecentProjectsComponent } from '../recent-projects/recent-projects.component';
+
+@Component({
+  selector: 'main-component',
+  imports: [RouterLink, MatButtonModule, RecentProjectsComponent],
+  templateUrl: './main.component.html',
+  styleUrls: ['./main.component.scss'],
+})
+export class MainComponent {}

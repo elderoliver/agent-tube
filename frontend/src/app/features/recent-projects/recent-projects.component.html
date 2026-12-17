@@ -1,0 +1,32 @@
+<div class="recent-projects">
+  <mat-spinner *ngIf="loading" diameter="32"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="error-state">
+    <p>Could not load projects: {{ error }}</p>
+    <button mat-button color="primary" (click)="retry()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && projects.length === 0" class="empty-state">
+    <p>No projects yet. Start a new project to begin editing.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && projects.length > 0" class="project-list">
+    <mat-card
+      *ngFor="let project of projects"
+      class="project-card"
+      (click)="open(project)"
+    >
+      <mat-card-header>
+        <mat-card-title>{{ project.name }}</mat-card-title>
+        <mat-card-subtitle>
+          {{ stepLabel(project.step) }} · updated {{ project.updatedAt | date: 'medium' }}
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-chip-set>
+          <mat-chip>{{ project.status }}</mat-chip>
+        </mat-chip-set>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

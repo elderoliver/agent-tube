@@ -1,0 +1,39 @@
+// Custom AgentTube dark theme (Angular Material M3).
+@use '@angular/material' as mat;
+
+$agenttube-theme: mat.define-theme((
+  color: (
+    theme-type: dark,
+    primary: mat.$red-palette,
+    tertiary: mat.$cyan-palette,
+  ),
+));
+
+html {
+  color-scheme: dark;
+  @include mat.all-component-themes($agenttube-theme);
+}
+
+// Global layout and palette overrides.
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: #080a14;
+  color: #ffffff;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+}
+
+// Cards and panels use the dark navy surface color.
+.mat-mdc-card {
+  background-color: #151827;
+  color: #ffffff;
+}
+
+a {
+  color: #00d9ff;
+}
+

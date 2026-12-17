@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AgentTube runtime data (SQLite DB + project files)
+data/
+

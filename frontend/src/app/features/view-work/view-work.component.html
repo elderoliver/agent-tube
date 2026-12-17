@@ -1,0 +1,43 @@
+<div class="view-work-shell">
+  <div *ngIf="loading" class="center">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="error && !loading" class="center error-state">
+    <p>{{ error }}</p>
+    <button mat-button routerLink="/">Back to Home</button>
+  </div>
+
+  <ng-container *ngIf="project && !loading">
+    <header class="project-header">
+      <h1>{{ project.name }}</h1>
+      <span class="status-chip">{{ project.status }}</span>
+    </header>
+
+    <mat-stepper [linear]="false" [selectedIndex]="currentStepIndex" labelPosition="bottom">
+      <mat-step label="Upload File" [completed]="currentStepIndex > 0">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+      <mat-step label="Select Template Group" [completed]="currentStepIndex > 1">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+      <mat-step label="Process Settings" [completed]="currentStepIndex > 2">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+      <mat-step label="Pre-Editing Process" [completed]="currentStepIndex > 3">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+      <mat-step label="Editing Process" [completed]="currentStepIndex > 4">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+      <mat-step label="Job Done" [completed]="currentStepIndex > 5">
+        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+      </mat-step>
+    </mat-stepper>
+
+    <div class="actions">
+      <button mat-button disabled>Back</button>
+      <button mat-button disabled>Next</button>
+    </div>
+  </ng-container>
+</div>

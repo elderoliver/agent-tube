@@ -1,0 +1,25 @@
+.start-shell {
+  max-width: 560px;
+  margin: 64px auto;
+  padding: 0 24px;
+}
+
+.start-card {
+  padding: 8px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 8px 0;
+}

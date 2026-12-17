@@ -1,0 +1,116 @@
+"""SQLite connection handling, schema initialization and migrations."""
+from __future__ import annotations
+
+import sqlite3
+from typing import Iterator
+
+from app.config import DATABASE_PATH, ensure_dirs
+from app.utils import utc_now_iso
+
+# Each migration is an idempotent SQL script applied in strict version order.
+_MIGRATION_001 = """
+CREATE TABLE IF NOT EXISTS tblProject (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    name                TEXT    NOT NULL,
+    source_file         TEXT,
+    folder_path         TEXT    NOT NULL,
+    original_file_name  TEXT,
+    file_size           INTEGER,
+    poster_path         TEXT,
+    step                INTEGER NOT NULL DEFAULT 0,
+    status              TEXT    NOT NULL DEFAULT 'CREATED',
+    agent_id            INTEGER,
+    group_template_id   INTEGER,
+    video_prompt        TEXT,
+    audio_prompt        TEXT,
+    cut_duration        INTEGER NOT NULL DEFAULT 6,
+    output_width        INTEGER,
+    output_height       INTEGER,
+    keep_audio          INTEGER NOT NULL DEFAULT 1,
+    export_fps          INTEGER NOT NULL DEFAULT 24,
+    export_codec        TEXT    NOT NULL DEFAULT 'libx264',
+    export_audio_codec  TEXT    NOT NULL DEFAULT 'aac',
+    export_bitrate      TEXT,
+    duration            REAL,
+    width               INTEGER,
+    height              INTEGER,
+    fps                 REAL,
+    has_audio           INTEGER NOT NULL DEFAULT 0,
+    created_at          TEXT    NOT NULL,
+    updated_at          TEXT    NOT NULL
+    -- Note: FK constraints to tblAgent(id) and tblGroupTemplate(id) are added in
+    -- Steps 2 and 3 once those tables exist (foreign_keys=ON requires the parent
+    -- tables to be present before rows can be inserted).
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_step ON tblProject (step);
+CREATE INDEX IF NOT EXISTS idx_project_status ON tblProject (status);
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [
+    (1, _MIGRATION_001),
+]
+
+
+def _connect() -> sqlite3.Connection:
+    """Open a SQLite connection with foreign keys enabled."""
+    ensure_dirs()
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DATABASE_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    """Create the database and apply every pending migration idempotently."""
+    conn = _connect()
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS schema_version (
+                version    INTEGER PRIMARY KEY,
+                applied_at TEXT NOT NULL
+            )
+            """
+        )
+        applied = {
+            row["version"] for row in conn.execute("SELECT version FROM schema_version")
+        }
+        for version, script in MIGRATIONS:
+            if version in applied:
+                continue
+            conn.executescript(script)
+            conn.execute(
+                "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+                (version, utc_now_iso()),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_db() -> Iterator[sqlite3.Connection]:
+    """FastAPI dependency yielding a request-scoped connection."""
+    conn = _connect()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def check_connection() -> bool:
+    """Return True when the database is reachable."""
+    try:
+        conn = _connect()
+        try:
+            conn.execute("SELECT 1")
+            return True
+        finally:
+            conn.close()
+    except Exception:
+        return False
