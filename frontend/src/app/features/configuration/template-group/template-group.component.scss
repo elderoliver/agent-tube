@@ -1,0 +1,54 @@
+.groups-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.groups-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.groups-header h1 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: #a7acbd;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.center-spinner {
+  margin: 24px auto;
+}
+
+.state-message {
+  color: #a7acbd;
+  padding: 24px 0;
+}
+
+.group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.group-card {
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.group-card:hover {
+  transform: translateY(-2px);
+}

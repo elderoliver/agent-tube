@@ -1,0 +1,47 @@
+<div class="items-shell">
+  <header class="items-header">
+    <div>
+      <button mat-button routerLink="/configuration/groups">
+        <mat-icon>arrow_back</mat-icon> Template Groups
+      </button>
+      <h1>{{ group?.name || 'Group' }}</h1>
+      <p class="subtitle" *ngIf="group?.description">{{ group?.description }}</p>
+    </div>
+    <button mat-raised-button color="primary" disabled matTooltip="Create templates first">
+      <mat-icon>add</mat-icon> Add Template
+    </button>
+  </header>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load items: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && items.length === 0" class="state-message">
+    <p>No templates in this group yet. Templates can be added after they are created (Step 4).</p>
+  </div>
+
+  <div *ngIf="!loading && !error && items.length > 0" class="item-list">
+    <mat-card *ngFor="let item of items; let i = index" class="item-card">
+      <mat-card-content class="item-row">
+        <div class="item-info">
+          <span class="item-name">{{ item.templateName || 'Template #' + item.templateId }}</span>
+          <span class="item-order">Sort order: {{ item.sortOrder }}</span>
+        </div>
+        <div class="item-actions">
+          <button mat-icon-button (click)="moveUp(item)" [disabled]="i === 0" aria-label="Move up">
+            <mat-icon>arrow_upward</mat-icon>
+          </button>
+          <button mat-icon-button (click)="moveDown(item)" [disabled]="i === items.length - 1" aria-label="Move down">
+            <mat-icon>arrow_downward</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" (click)="remove(item)" aria-label="Remove">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

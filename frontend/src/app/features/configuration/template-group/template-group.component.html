@@ -1,0 +1,47 @@
+<div class="groups-shell">
+  <header class="groups-header">
+    <div>
+      <h1>Template Groups</h1>
+      <p class="subtitle">Organize editing templates into reusable groups.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-button routerLink="/">Back to Home</button>
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> Add Group
+      </button>
+    </div>
+  </header>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load groups: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && groups.length === 0" class="state-message">
+    <p>No template groups yet. Add a group to get started.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && groups.length > 0" class="group-list">
+    <mat-card *ngFor="let group of groups" class="group-card" (click)="openItems(group)">
+      <mat-card-header>
+        <mat-card-title>{{ group.name }}</mat-card-title>
+        <mat-card-subtitle>{{ group.description || 'No description' }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-chip-set>
+          <mat-chip>{{ group.templateCount ?? 0 }} templates</mat-chip>
+        </mat-chip-set>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <button mat-button color="primary" (click)="$event.stopPropagation(); openEdit(group)">
+          Edit
+        </button>
+        <button mat-button color="warn" (click)="$event.stopPropagation(); delete(group)">
+          Delete
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</div>

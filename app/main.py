@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from app.config import CORS_ORIGINS, ensure_dirs
 from app.database import init_db
 from app.errors import ApiError
-from app.routers import agents, health, projects
+from app.routers import agents, groups, health, projects
 
 logger = logging.getLogger("agenttube")
 
@@ -37,6 +37,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(projects.router)
 app.include_router(agents.router)
+app.include_router(groups.router)
 
 
 @app.exception_handler(ApiError)
