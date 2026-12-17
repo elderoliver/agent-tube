@@ -874,6 +874,8 @@ Business rules:
 - `duration` is optional (seconds, positive number).
 - `sizeX` / `sizeY` are optional positive integers.
 - `keepAudio` and `keepVideo` are booleans (default true).
+- `cutVideo` is the inverse of `keepVideo` (1 = video is cut, 0 = video is kept).
+  The API accepts either flag and exposes `cutVideo` alongside `keepVideo`.
 - A template resource has a type from the allowed list.
   - `IMAGE`: requires an uploaded image file or a URL.
   - `VIDEO`: requires an uploaded video file or a URL.
@@ -905,7 +907,7 @@ Requirements:
 
 Files and responsibilities:
 - `app/models/template.py` — Pydantic schemas:
-  - `TemplateCreate { name, type, duration?, prompt, transparency?, sizeX?, sizeY?, keepAudio?, keepVideo? }`
+  - `TemplateCreate { name, type, duration?, prompt, transparency?, sizeX?, sizeY?, keepAudio?, keepVideo?, cutVideo? }`
   - `TemplateUpdate` (all optional)
   - `TemplateRead` (template + nested `resources` and `effects` arrays)
 - `app/models/resource.py`:
@@ -961,8 +963,8 @@ Files and responsibilities:
 - `core/services/template.service.ts`, `core/services/resource.service.ts`.
 - `features/configuration/template/template.component.ts` (`template-component`):
   - Tabs or filter for Pre-editing (type 1) and Editing (type 2).
-  - List of templates: name, type badge, duration, transparency, resource count,
-    effect count.
+  - List of templates: name, type badge, duration, transparency, prompt, size X,
+    size Y, keep audio, cut video, resource count, effect count.
   - Add/Edit/Delete template.
   - "Add to Group" action per template → opens group picker dialog → calls
     `POST /api/groups/{groupId}/items` (completes Step 3 flow).
@@ -970,7 +972,7 @@ Files and responsibilities:
 - `features/configuration/template/template-form.component.ts`:
   - Fields: Name, Type radio (Pre-editing/Editing), Duration (number),
     Prompt (textarea), Transparency (slider 0-100), Size X, Size Y,
-    Keep Audio (toggle), Keep Video (toggle).
+    Keep Audio (toggle), Cut Video (toggle — stored as the inverse `keepVideo`).
   - Client-side validation matching backend rules.
 - `features/configuration/template/template-resource.component.ts`
   (`template-resource` component):

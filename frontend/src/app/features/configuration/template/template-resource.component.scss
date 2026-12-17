@@ -89,6 +89,12 @@
   word-break: break-all;
 }
 
+.resources-header .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
 .resource-actions {
   display: flex;
   flex-direction: column;

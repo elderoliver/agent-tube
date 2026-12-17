@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Template, templateTypeLabel } from '../../../core/models/template';
+import { Template, templateCutsVideo, templateTypeLabel } from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
@@ -66,6 +66,10 @@ export class TemplateComponent implements OnInit {
 
   typeLabel(type: number): string {
     return templateTypeLabel(type);
+  }
+
+  cutsVideo(template: Template): boolean {
+    return templateCutsVideo(template);
   }
 
   onTabChange(index: number): void {

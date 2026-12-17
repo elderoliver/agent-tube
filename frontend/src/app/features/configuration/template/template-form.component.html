@@ -51,9 +51,9 @@
         (change)="form.get('keepAudio')?.setValue($event.checked)"
       >Keep audio</mat-slide-toggle>
       <mat-slide-toggle
-        [checked]="form.get('keepVideo')?.value"
-        (change)="form.get('keepVideo')?.setValue($event.checked)"
-      >Keep video</mat-slide-toggle>
+        [checked]="form.get('cutVideo')?.value"
+        (change)="form.get('cutVideo')?.setValue($event.checked)"
+      >Cut video</mat-slide-toggle>
     </div>
 
     <div class="error-text" *ngIf="serverError">{{ serverError }}</div>

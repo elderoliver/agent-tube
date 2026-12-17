@@ -38,6 +38,13 @@
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
+        <p *ngIf="t.prompt" class="prompt-text">{{ t.prompt }}</p>
+        <p class="meta">
+          <span>Size X: {{ t.sizeX ?? '—' }}</span>
+          <span>Size Y: {{ t.sizeY ?? '—' }}</span>
+          <span>Keep audio: {{ t.keepAudio ? 'Yes' : 'No' }}</span>
+          <span>Cut video: {{ cutsVideo(t) ? 'Yes' : 'No' }}</span>
+        </p>
         <mat-chip-set>
           <mat-chip>{{ typeLabel(t.type) }}</mat-chip>
           <mat-chip>{{ t.resourceCount ?? 0 }} resources</mat-chip>

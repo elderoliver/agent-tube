@@ -12,6 +12,8 @@ export interface Template {
   sizeY?: number | null;
   keepAudio: number;
   keepVideo: number;
+  /** Inverse of `keepVideo`: 1 means the video is cut. */
+  cutVideo?: number;
   resourceCount?: number;
   effectCount?: number;
   resources?: TemplateResource[];
@@ -22,4 +24,12 @@ export interface Template {
 
 export function templateTypeLabel(type: number): string {
   return type === 1 ? 'Pre-editing' : 'Editing';
+}
+
+/**
+ * Whether the template cuts the source video.
+ * `keepVideo` is stored as 1 = keep; cutting is its inverse.
+ */
+export function templateCutsVideo(template: Pick<Template, 'keepVideo'>): boolean {
+  return !template.keepVideo;
 }

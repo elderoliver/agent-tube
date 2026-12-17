@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Template } from '../../../core/models/template';
+import { Template, templateCutsVideo } from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -53,7 +53,7 @@ export class TemplateFormComponent {
       sizeX: [null],
       sizeY: [null],
       keepAudio: [true],
-      keepVideo: [true],
+      cutVideo: [false],
     });
     if (data?.template) {
       this.populate(data.template);
@@ -74,7 +74,7 @@ export class TemplateFormComponent {
       sizeX: t.sizeX,
       sizeY: t.sizeY,
       keepAudio: !!t.keepAudio,
-      keepVideo: !!t.keepVideo,
+      cutVideo: templateCutsVideo(t),
     });
   }
 
@@ -105,7 +105,8 @@ export class TemplateFormComponent {
       sizeX: this.toNumber(v.sizeX),
       sizeY: this.toNumber(v.sizeY),
       keepAudio: v.keepAudio ? 1 : 0,
-      keepVideo: v.keepVideo ? 1 : 0,
+      keepVideo: v.cutVideo ? 0 : 1,
+      cutVideo: v.cutVideo ? 1 : 0,
     };
     this.loading = true;
     const request = this.isEdit

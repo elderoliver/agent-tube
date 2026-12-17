@@ -96,6 +96,23 @@ def _template_read(conn, row: dict) -> dict:
     return template.model_dump(by_alias=True)
 
 
+def _resolve_keep_video(
+    keep_video: Optional[int],
+    cut_video: Optional[int],
+    default: int = 1,
+) -> int:
+    """Resolve the stored ``keep_video`` flag from ``keepVideo`` / ``cutVideo``.
+
+    ``cutVideo`` is the inverse of ``keepVideo``: cutting the video means
+    ``keep_video = 0``.
+    """
+    if keep_video is not None:
+        return 1 if keep_video else 0
+    if cut_video is not None:
+        return 0 if cut_video else 1
+    return default
+
+
 def _validate_type(type_: str) -> str:
     if type_ not in RESOURCE_TYPES:
         raise ApiError(400, "VALIDATION_ERROR", "Invalid resource type.")
@@ -138,7 +155,7 @@ def create_template(payload: TemplateCreate, conn=Depends(get_db)) -> dict:
         payload.size_x,
         payload.size_y,
         payload.keep_audio,
-        payload.keep_video,
+        _resolve_keep_video(payload.keep_video, payload.cut_video),
     )
     template_id = template_dal.create(conn, fields, utc_now_iso())
     return {"data": _template_read(conn, template_dal.get_by_id(conn, template_id))}
@@ -154,6 +171,8 @@ def get_template(template_id: int, conn=Depends(get_db)) -> dict:
 def update_template(template_id: int, payload: TemplateUpdate, conn=Depends(get_db)) -> dict:
     current = _template_or_404(conn, template_id)
     data = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if "keep_video" not in data and "cut_video" in data:
+        data["keep_video"] = _resolve_keep_video(None, data["cut_video"])
     fields = _validate_template_fields(
         data.get("name", current["name"]),
         data.get("type", current["type"]),

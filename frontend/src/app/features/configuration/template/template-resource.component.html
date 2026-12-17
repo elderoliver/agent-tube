@@ -6,6 +6,13 @@
       </button>
       <h1>{{ template?.name || 'Template' }}</h1>
       <p class="subtitle">{{ template ? typeLabel(template.type) : '' }}</p>
+      <p class="prompt-text" *ngIf="template?.prompt">{{ template?.prompt }}</p>
+      <p class="meta" *ngIf="template">
+        <span>Size X: {{ template.sizeX ?? '—' }}</span>
+        <span>Size Y: {{ template.sizeY ?? '—' }}</span>
+        <span>Keep audio: {{ template.keepAudio ? 'Yes' : 'No' }}</span>
+        <span>Cut video: {{ cutsVideo() ? 'Yes' : 'No' }}</span>
+      </p>
     </div>
     <button mat-raised-button color="primary" (click)="openCreate()">
       <mat-icon>add</mat-icon> Add Resource
