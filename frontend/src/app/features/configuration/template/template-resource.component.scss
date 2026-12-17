@@ -1,0 +1,95 @@
+.resources-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.resources-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.resources-header h1 {
+  margin: 8px 0 0;
+  color: #ffffff;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: #a7acbd;
+}
+
+.center-spinner {
+  margin: 24px auto;
+}
+
+.state-message {
+  color: #a7acbd;
+  padding: 24px 0;
+}
+
+.resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resource-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.preview {
+  width: 120px;
+  height: 72px;
+  background: #0d0f1a;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.preview img,
+.preview video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.preview audio {
+  width: 100%;
+}
+
+.placeholder-icon {
+  font-size: 36px;
+  color: #62697d;
+}
+
+.resource-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.prompt-text {
+  margin: 8px 0 0;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.meta {
+  margin: 4px 0 0;
+  color: #a7acbd;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.resource-actions {
+  display: flex;
+  flex-direction: column;
+}

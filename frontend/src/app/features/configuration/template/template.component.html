@@ -1,0 +1,56 @@
+<div class="templates-shell">
+  <header class="templates-header">
+    <div>
+      <h1>Templates</h1>
+      <p class="subtitle">Define pre-editing and editing templates used by the AI agent.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-button routerLink="/">Back to Home</button>
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> Add Template
+      </button>
+    </div>
+  </header>
+
+  <mat-tab-group (selectedTabChange)="onTabChange($event.index)">
+    <mat-tab label="All"></mat-tab>
+    <mat-tab label="Pre-editing"></mat-tab>
+    <mat-tab label="Editing"></mat-tab>
+  </mat-tab-group>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load templates: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && templates.length === 0" class="state-message">
+    <p>No templates yet. Add a template to get started.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && templates.length > 0" class="template-list">
+    <mat-card *ngFor="let t of templates" class="template-card" (click)="openDetail(t)">
+      <mat-card-header>
+        <mat-card-title>{{ t.name }}</mat-card-title>
+        <mat-card-subtitle>
+          Duration {{ t.duration ?? '—' }}s · Transparency {{ t.transparency }}%
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-chip-set>
+          <mat-chip>{{ typeLabel(t.type) }}</mat-chip>
+          <mat-chip>{{ t.resourceCount ?? 0 }} resources</mat-chip>
+          <mat-chip>{{ t.effectCount ?? 0 }} effects</mat-chip>
+        </mat-chip-set>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <button mat-button color="primary" (click)="$event.stopPropagation(); addToGroup(t)">
+          Add to Group
+        </button>
+        <button mat-button (click)="$event.stopPropagation(); openEdit(t)">Edit</button>
+        <button mat-button color="warn" (click)="$event.stopPropagation(); delete(t)">Delete</button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</div>

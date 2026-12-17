@@ -197,10 +197,72 @@ CREATE INDEX IF NOT EXISTS idx_project_step ON tblProject (step);
 CREATE INDEX IF NOT EXISTS idx_project_status ON tblProject (status);
 """
 
+_MIGRATION_004 = """
+CREATE TABLE IF NOT EXISTS tblTemplate (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id   INTEGER REFERENCES tblProject(id) ON DELETE CASCADE,
+    name         TEXT    NOT NULL,
+    type         INTEGER NOT NULL CHECK(type IN (1, 2)),
+    duration     REAL,
+    prompt       TEXT    NOT NULL DEFAULT '',
+    transparency INTEGER NOT NULL DEFAULT 100 CHECK(transparency BETWEEN 0 AND 100),
+    size_x       INTEGER,
+    size_y       INTEGER,
+    keep_audio   INTEGER NOT NULL DEFAULT 1,
+    keep_video   INTEGER NOT NULL DEFAULT 1,
+    created_at   TEXT    NOT NULL,
+    updated_at   TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_template_type ON tblTemplate (type);
+CREATE INDEX IF NOT EXISTS idx_template_project ON tblTemplate (project_id);
+
+CREATE TABLE IF NOT EXISTS tblTemplateResource (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    template_id INTEGER NOT NULL REFERENCES tblTemplate(id) ON DELETE CASCADE,
+    type        TEXT    NOT NULL CHECK(type IN ('IMAGE','VIDEO','AUDIO','PROMPT_VIDEO','PROMPT_AUDIO')),
+    prompt      TEXT,
+    file_path   TEXT,
+    size_x      INTEGER,
+    size_y      INTEGER,
+    position_x  REAL,
+    position_y  REAL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_resource_template ON tblTemplateResource (template_id);
+
+-- Rebuild tblGroupTemplateItem to add the deferred FK
+-- template_id -> tblTemplate(id) ON DELETE CASCADE. Orphan rows (template ids
+-- that never existed) are dropped.
+DROP TABLE IF EXISTS tblGroupTemplateItem_new;
+CREATE TABLE tblGroupTemplateItem_new (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_template_id  INTEGER NOT NULL REFERENCES tblGroupTemplate(id) ON DELETE CASCADE,
+    template_id        INTEGER NOT NULL REFERENCES tblTemplate(id) ON DELETE CASCADE,
+    sort_order         INTEGER NOT NULL DEFAULT 0,
+    created_at         TEXT    NOT NULL,
+    UNIQUE(group_template_id, template_id)
+);
+
+INSERT INTO tblGroupTemplateItem_new (id, group_template_id, template_id, sort_order, created_at)
+SELECT id, group_template_id, template_id, sort_order, created_at
+FROM tblGroupTemplateItem
+WHERE EXISTS (SELECT 1 FROM tblTemplate t WHERE t.id = tblGroupTemplateItem.template_id);
+
+DROP TABLE tblGroupTemplateItem;
+ALTER TABLE tblGroupTemplateItem_new RENAME TO tblGroupTemplateItem;
+
+CREATE INDEX IF NOT EXISTS idx_group_item_group ON tblGroupTemplateItem (group_template_id);
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
     (3, _MIGRATION_003),
+    (4, _MIGRATION_004),
 ]
 
 

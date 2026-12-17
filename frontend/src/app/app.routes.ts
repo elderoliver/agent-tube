@@ -5,6 +5,8 @@ import { ViewWorkComponent } from './features/view-work/view-work.component';
 import { AgentsComponent } from './features/configuration/agents/agents.component';
 import { TemplateGroupComponent } from './features/configuration/template-group/template-group.component';
 import { TemplateItemComponent } from './features/configuration/template-group/template-item.component';
+import { TemplateComponent } from './features/configuration/template/template.component';
+import { TemplateResourceComponent } from './features/configuration/template/template-resource.component';
 
 export const routes: Routes = [
   { path: '', component: MainComponent },
@@ -13,6 +15,8 @@ export const routes: Routes = [
   { path: 'configuration/agents', component: AgentsComponent },
   { path: 'configuration/groups', component: TemplateGroupComponent },
   { path: 'configuration/groups/:groupId/items', component: TemplateItemComponent },
+  { path: 'configuration/templates', component: TemplateComponent },
+  { path: 'configuration/templates/:templateId', component: TemplateResourceComponent },
   { path: '**', redirectTo: '' },
 ];
 

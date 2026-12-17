@@ -1,10 +1,11 @@
-"""Filesystem storage helpers for project folders."""
+"""Filesystem storage helpers for project folders and template resources."""
 from __future__ import annotations
 
 import shutil
+import uuid
 from pathlib import Path
 
-from app.config import PROJECTS_DIR
+from app.config import ASSETS_DIR, PROJECTS_DIR
 
 _SUBFOLDERS = ["source", "processed", "assets", "transcripts", "exports", "temp"]
 
@@ -34,3 +35,52 @@ def delete_project_folder(project_id: int) -> None:
     if base.resolve().parent != PROJECTS_DIR.resolve():
         raise ValueError("Refusing to delete a folder outside the projects directory.")
     shutil.rmtree(base)
+
+
+_EXTENSIONS = {
+    "IMAGE": {".png", ".jpg", ".jpeg", ".webp", ".gif"},
+    "VIDEO": {".mp4", ".mov", ".avi", ".mkv", ".webm"},
+    "AUDIO": {".mp3", ".wav", ".m4a", ".flac", ".ogg"},
+    "PROMPT_VIDEO": set(),
+    "PROMPT_AUDIO": set(),
+}
+_ALL_EXTENSIONS = {ext for exts in _EXTENSIONS.values() for ext in exts}
+
+
+def allowed_extensions(resource_type: str) -> set[str]:
+    """Return the allowed file extensions for a template resource type."""
+    return _EXTENSIONS.get(resource_type, set())
+
+
+def save_template_resource_file(template_id: int, upload_file) -> str:
+    """Save an uploaded template resource under ``data/assets/templates/{id}/``.
+
+    Returns the absolute path. Raises ``ValueError`` for an unsupported extension.
+    """
+    filename = upload_file.filename or ""
+    ext = Path(filename).suffix.lower()
+    if ext not in _ALL_EXTENSIONS:
+        raise ValueError(f"Unsupported file extension: {ext or '(none)'}")
+    folder = ASSETS_DIR / "templates" / str(template_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = folder / f"{uuid.uuid4().hex}{ext}"
+    with dest.open("wb") as out:
+        while True:
+            chunk = upload_file.file.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+    return str(dest)
+
+
+def delete_template_resource_file(path: str | None) -> None:
+    """Delete a locally-stored resource file (ignores URLs and out-of-tree paths)."""
+    if not path or path.startswith(("http://", "https://")):
+        return
+    try:
+        p = Path(path).resolve()
+    except Exception:
+        return
+    templates_root = (ASSETS_DIR / "templates").resolve()
+    if p.is_relative_to(templates_root) and p.exists():
+        p.unlink(missing_ok=True)

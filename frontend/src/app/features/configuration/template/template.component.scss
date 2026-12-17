@@ -1,0 +1,55 @@
+.templates-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.templates-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.templates-header h1 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: #a7acbd;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.center-spinner {
+  margin: 24px auto;
+}
+
+.state-message {
+  color: #a7acbd;
+  padding: 24px 0;
+}
+
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.template-card {
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.template-card:hover {
+  transform: translateY(-2px);
+}

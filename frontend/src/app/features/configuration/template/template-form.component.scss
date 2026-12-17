@@ -1,0 +1,47 @@
+.full-width {
+  width: 100%;
+}
+
+.type-radio {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0 16px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0;
+}
+
+.slider-label {
+  color: #ffffff;
+}
+
+.slider-value {
+  color: #a7acbd;
+  min-width: 44px;
+  text-align: right;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.toggles {
+  display: flex;
+  gap: 24px;
+  margin: 12px 0;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 8px 0;
+}
+
+mat-dialog-content {
+  min-width: 420px;
+}

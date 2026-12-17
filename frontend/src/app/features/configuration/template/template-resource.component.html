@@ -1,0 +1,51 @@
+<div class="resources-shell">
+  <header class="resources-header">
+    <div>
+      <button mat-button routerLink="/configuration/templates">
+        <mat-icon>arrow_back</mat-icon> Templates
+      </button>
+      <h1>{{ template?.name || 'Template' }}</h1>
+      <p class="subtitle">{{ template ? typeLabel(template.type) : '' }}</p>
+    </div>
+    <button mat-raised-button color="primary" (click)="openCreate()">
+      <mat-icon>add</mat-icon> Add Resource
+    </button>
+  </header>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load resources: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && resources.length === 0" class="state-message">
+    <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && resources.length > 0" class="resource-list">
+    <mat-card *ngFor="let r of resources" class="resource-card">
+      <div class="preview">
+        <img *ngIf="r.type === 'IMAGE' && isUrl(r.filePath)" [src]="r.filePath" alt="preview" />
+        <video *ngIf="r.type === 'VIDEO' && isUrl(r.filePath)" [src]="r.filePath" controls></video>
+        <audio *ngIf="r.type === 'AUDIO' && isUrl(r.filePath)" [src]="r.filePath" controls></audio>
+        <mat-icon *ngIf="!isUrl(r.filePath)" class="placeholder-icon">insert_drive_file</mat-icon>
+      </div>
+      <div class="resource-info">
+        <mat-chip-set>
+          <mat-chip>{{ r.type }}</mat-chip>
+        </mat-chip-set>
+        <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
+        <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
+          <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
+          <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
+        </p>
+        <p class="meta" *ngIf="r.filePath && !isUrl(r.filePath)">{{ r.filePath }}</p>
+      </div>
+      <div class="resource-actions">
+        <button mat-icon-button (click)="openEdit(r)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
+        <button mat-icon-button color="warn" (click)="remove(r)" aria-label="Remove"><mat-icon>delete</mat-icon></button>
+      </div>
+    </mat-card>
+  </div>
+</div>

@@ -1,0 +1,33 @@
+.full-width {
+  width: 100%;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.file-name {
+  color: #a7acbd;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 8px 0;
+}
+
+mat-dialog-content {
+  min-width: 420px;
+}
+
+mat-progress-bar {
+  margin: 8px 0;
+}

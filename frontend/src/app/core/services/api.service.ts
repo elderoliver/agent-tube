@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, filter, map } from 'rxjs/operators';
 
 export interface ApiError {
   code: string;
@@ -40,6 +40,38 @@ export class ApiService {
       map((res) => (res?.data ?? null) as T),
       catchError((err: HttpErrorResponse) => throwError(() => this.toApiError(err))),
     );
+  }
+
+  postMultipart<T>(path: string, formData: FormData, onProgress?: (pct: number) => void): Observable<T> {
+    return this.upload<T>('POST', path, formData, onProgress);
+  }
+
+  putMultipart<T>(path: string, formData: FormData, onProgress?: (pct: number) => void): Observable<T> {
+    return this.upload<T>('PUT', path, formData, onProgress);
+  }
+
+  private upload<T>(method: string, path: string, formData: FormData, onProgress?: (pct: number) => void): Observable<T> {
+    return this.http
+      .request<{ data: T }>(method, this.url(path), {
+        body: formData,
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        map((event: HttpEvent<{ data: T }>) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            const total = event.total || 0;
+            onProgress?.(total ? Math.round((event.loaded / total) * 100) : 0);
+            return null;
+          }
+          if (event.type === HttpEventType.Response) {
+            return event.body ? event.body.data : (null as unknown as T);
+          }
+          return null;
+        }),
+        filter((value): value is T => value !== null),
+        catchError((err: HttpErrorResponse) => throwError(() => this.toApiError(err))),
+      );
   }
 
   private url(path: string): string {

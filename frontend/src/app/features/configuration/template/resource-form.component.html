@@ -1,0 +1,60 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Resource' : 'Add Resource' }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type">
+        <mat-option *ngFor="let t of types" [value]="t.value">{{ t.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <ng-container *ngIf="fileType">
+      <input type="file" #fileInput (change)="onFileSelected($event)" hidden />
+      <div class="file-row">
+        <button mat-stroked-button type="button" (click)="fileInput.click()">Choose file</button>
+        <span class="file-name">{{ selectedFile ? selectedFile.name : 'No file selected' }}</span>
+      </div>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Or URL</mat-label>
+        <input matInput formControlName="url" placeholder="https://..." />
+      </mat-form-field>
+    </ng-container>
+
+    <ng-container *ngIf="promptType">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Prompt</mat-label>
+        <textarea matInput formControlName="prompt" rows="3" placeholder="Search prompt"></textarea>
+        <mat-hint>Resolved via SerpAPI search during the editing process.</mat-hint>
+      </mat-form-field>
+    </ng-container>
+
+    <div class="two-col">
+      <mat-form-field appearance="outline">
+        <mat-label>Size X</mat-label>
+        <input matInput type="number" formControlName="sizeX" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Size Y</mat-label>
+        <input matInput type="number" formControlName="sizeY" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Position X</mat-label>
+        <input matInput type="number" formControlName="positionX" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Position Y</mat-label>
+        <input matInput type="number" formControlName="positionY" />
+      </mat-form-field>
+    </div>
+
+    <mat-progress-bar *ngIf="loading && selectedFile" mode="determinate" [value]="progress"></mat-progress-bar>
+
+    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading">Save</button>
+</mat-dialog-actions>
