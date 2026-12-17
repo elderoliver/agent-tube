@@ -41,6 +41,7 @@ export class TemplateResourceComponent implements OnInit {
   catalog: EffectDefinition[] = [];
   loading = true;
   error: string | null = null;
+  private failedPreviews = new Set<number>();
 
   constructor(
     private route: ActivatedRoute,
@@ -76,6 +77,7 @@ export class TemplateResourceComponent implements OnInit {
       next: (template) => {
         this.template = template;
         this.resources = template.resources || [];
+        this.failedPreviews.clear();
         this.loading = false;
       },
       error: (err) => {
@@ -96,6 +98,46 @@ export class TemplateResourceComponent implements OnInit {
 
   isUrl(value: string | null | undefined): boolean {
     return isUrl(value);
+  }
+
+  /**
+   * Resolves the source used to preview a resource.
+   * Remote URLs are used as-is; locally uploaded files are served through the
+   * resource file endpoint (cache-busted by the updated timestamp).
+   */
+  previewUrl(resource: TemplateResource): string | null {
+    const path = resource.filePath;
+    if (!path || this.failedPreviews.has(resource.id)) {
+      return null;
+    }
+    if (isUrl(path)) {
+      return path;
+    }
+    const version = resource.updatedAt ? `?v=${encodeURIComponent(resource.updatedAt)}` : '';
+    return `/api/resources/${resource.id}/file${version}`;
+  }
+
+  placeholderIcon(resource: TemplateResource): string {
+    switch (resource.type) {
+      case 'IMAGE':
+        return 'image';
+      case 'VIDEO':
+        return 'movie';
+      case 'AUDIO':
+        return 'audiotrack';
+      default:
+        return 'notes';
+    }
+  }
+
+  fileName(resource: TemplateResource): string {
+    const path = (resource.filePath || '').replace(/\\/g, '/');
+    const segments = path.split('/').filter((segment) => !!segment);
+    return segments.length ? segments[segments.length - 1] : path;
+  }
+
+  onPreviewError(resource: TemplateResource): void {
+    this.failedPreviews.add(resource.id);
   }
 
   openCreate(): void {

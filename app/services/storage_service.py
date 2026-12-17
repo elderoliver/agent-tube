@@ -73,6 +73,24 @@ def save_template_resource_file(template_id: int, upload_file) -> str:
     return str(dest)
 
 
+def resolve_template_resource_file(path: str | None) -> Path | None:
+    """Resolve a locally-stored template resource file for serving.
+
+    Returns ``None`` for remote URLs, missing files, or paths outside the
+    template assets tree.
+    """
+    if not path or path.startswith(("http://", "https://")):
+        return None
+    try:
+        p = Path(path).resolve()
+    except Exception:
+        return None
+    templates_root = (ASSETS_DIR / "templates").resolve()
+    if p.is_relative_to(templates_root) and p.is_file():
+        return p
+    return None
+
+
 def delete_template_resource_file(path: str | None) -> None:
     """Delete a locally-stored resource file (ignores URLs and out-of-tree paths)."""
     if not path or path.startswith(("http://", "https://")):

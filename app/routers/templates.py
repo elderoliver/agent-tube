@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi.responses import FileResponse
 
 from app.config import MAX_UPLOAD_SIZE_BYTES
 from app.dal import effect_dal, resource_dal, template_dal
@@ -217,6 +218,16 @@ def list_resources(template_id: int, conn=Depends(get_db)) -> dict:
 def get_resource(resource_id: int, conn=Depends(get_db)) -> dict:
     row = _resource_or_404(conn, resource_id)
     return {"data": _resource_read(conn, row).model_dump(by_alias=True)}
+
+
+@router.get("/resources/{resource_id}/file")
+def get_resource_file(resource_id: int, conn=Depends(get_db)):
+    """Serve a locally-stored resource file so the UI can preview it."""
+    row = _resource_or_404(conn, resource_id)
+    path = storage_service.resolve_template_resource_file(row["file_path"])
+    if path is None:
+        raise ApiError(404, "RESOURCE_FILE_NOT_FOUND", "Resource file not found.")
+    return FileResponse(path)
 
 
 @router.post("/templates/{template_id}/resources", status_code=201)

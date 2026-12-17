@@ -14,9 +14,11 @@
         <span>Cut video: {{ cutsVideo() ? 'Yes' : 'No' }}</span>
       </p>
     </div>
-    <button mat-raised-button color="primary" (click)="openCreate()">
-      <mat-icon>add</mat-icon> Add Resource
-    </button>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> Add Resource
+      </button>
+    </div>
   </header>
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
@@ -28,7 +30,7 @@
 
   <ng-container *ngIf="!loading && !error">
     <section class="effects-section">
-      <div class="effects-section-header">
+      <div class="section-header">
         <h2>Template Effects</h2>
         <button mat-button color="primary" (click)="addTemplateEffect()">
           <mat-icon>add</mat-icon> Add Effect
@@ -38,49 +40,72 @@
       <div *ngIf="templateEffects.length > 0" class="effect-list">
         <div *ngFor="let effect of templateEffects" class="effect-item">
           <span class="effect-name">{{ effectLabel(effect) }}</span>
-          <button mat-icon-button (click)="editTemplateEffect(effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
-          <button mat-icon-button color="warn" (click)="removeTemplateEffect(effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+          <button mat-icon-button class="effect-action" (click)="editTemplateEffect(effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button class="effect-action" color="warn" (click)="removeTemplateEffect(effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
         </div>
       </div>
     </section>
 
-    <div *ngIf="resources.length === 0" class="state-message">
-      <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
-    </div>
+    <section class="resources-section">
+      <div class="section-header">
+        <h2>Resources</h2>
+      </div>
 
-    <div *ngIf="resources.length > 0" class="resource-list">
-      <mat-card *ngFor="let r of resources" class="resource-card">
-        <div class="preview">
-          <img *ngIf="r.type === 'IMAGE' && isUrl(r.filePath)" [src]="r.filePath" alt="preview" />
-          <video *ngIf="r.type === 'VIDEO' && isUrl(r.filePath)" [src]="r.filePath" controls></video>
-          <audio *ngIf="r.type === 'AUDIO' && isUrl(r.filePath)" [src]="r.filePath" controls></audio>
-          <mat-icon *ngIf="!isUrl(r.filePath)" class="placeholder-icon">insert_drive_file</mat-icon>
-        </div>
-        <div class="resource-info">
-          <mat-chip-set>
-            <mat-chip>{{ r.type }}</mat-chip>
-          </mat-chip-set>
-          <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
-          <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
-            <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
-            <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
-          </p>
-          <p class="meta" *ngIf="r.filePath && !isUrl(r.filePath)">{{ r.filePath }}</p>
-          <div class="resource-effects" *ngIf="r.effects?.length">
-            <span class="effects-label">Effects:</span>
-            <div class="effect-item compact" *ngFor="let effect of r.effects">
-              <span class="effect-name">{{ effectLabel(effect) }}</span>
-              <button mat-icon-button (click)="editResourceEffect(r, effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button color="warn" (click)="removeResourceEffect(r, effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+      <div *ngIf="resources.length === 0" class="state-message">
+        <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
+      </div>
+
+      <div *ngIf="resources.length > 0" class="resource-list">
+        <mat-card *ngFor="let r of resources" class="resource-card">
+          <div class="preview" [class.preview-empty]="!previewUrl(r)">
+            <ng-container *ngIf="previewUrl(r) as src">
+              <img
+                *ngIf="r.type === 'IMAGE'"
+                [src]="src"
+                [alt]="r.prompt || 'Resource preview'"
+                (error)="onPreviewError(r)"
+              />
+              <video
+                *ngIf="r.type === 'VIDEO'"
+                [src]="src"
+                controls
+                preload="metadata"
+                (error)="onPreviewError(r)"
+              ></video>
+              <audio *ngIf="r.type === 'AUDIO'" [src]="src" controls preload="metadata"></audio>
+            </ng-container>
+            <mat-icon *ngIf="!previewUrl(r)" class="placeholder-icon">{{ placeholderIcon(r) }}</mat-icon>
+          </div>
+          <div class="resource-info">
+            <mat-chip-set>
+              <mat-chip>{{ r.type }}</mat-chip>
+            </mat-chip-set>
+            <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
+            <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
+              <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
+              <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
+            </p>
+            <p class="meta file-path" *ngIf="r.filePath && !isUrl(r.filePath)" [title]="r.filePath">{{ fileName(r) }}</p>
+            <div class="resource-effects">
+              <span class="effects-label" *ngIf="r.effects?.length">Effects:</span>
+              <div class="effect-row" *ngIf="r.effects?.length">
+                <div class="effect-item compact" *ngFor="let effect of r.effects">
+                  <span class="effect-name">{{ effectLabel(effect) }}</span>
+                  <button mat-icon-button class="effect-action" (click)="editResourceEffect(r, effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
+                  <button mat-icon-button class="effect-action" color="warn" (click)="removeResourceEffect(r, effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+                </div>
+              </div>
+              <button mat-stroked-button color="primary" class="add-effect-button" (click)="addResourceEffect(r)">
+                <mat-icon>add</mat-icon> Add Effect
+              </button>
             </div>
           </div>
-        </div>
-        <div class="resource-actions">
-          <button mat-icon-button (click)="addResourceEffect(r)" aria-label="Add effect"><mat-icon>add</mat-icon></button>
-          <button mat-icon-button (click)="openEdit(r)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
-          <button mat-icon-button color="warn" (click)="remove(r)" aria-label="Remove"><mat-icon>delete</mat-icon></button>
-        </div>
-      </mat-card>
-    </div>
+          <div class="resource-actions">
+            <button mat-icon-button (click)="openEdit(r)" aria-label="Edit resource"><mat-icon>edit</mat-icon></button>
+            <button mat-icon-button color="warn" (click)="remove(r)" aria-label="Remove resource"><mat-icon>delete</mat-icon></button>
+          </div>
+        </mat-card>
+      </div>
+    </section>
   </ng-container>
 </div>

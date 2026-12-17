@@ -1,5 +1,5 @@
 .resources-shell {
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 32px 24px;
 }
@@ -18,6 +18,13 @@
   color: #ffffff;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .subtitle {
   margin: 4px 0 0;
   color: #a7acbd;
@@ -32,75 +39,8 @@
   padding: 24px 0;
 }
 
-.resource-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.resource-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.preview {
-  width: 120px;
-  height: 72px;
-  background: #0d0f1a;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.preview img,
-.preview video {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.preview audio {
-  width: 100%;
-}
-
-.placeholder-icon {
-  font-size: 36px;
-  color: #62697d;
-}
-
-.resource-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.prompt-text {
-  margin: 8px 0 0;
-  color: #ffffff;
-  word-break: break-word;
-}
-
-.meta {
-  margin: 4px 0 0;
-  color: #a7acbd;
-  font-size: 12px;
-  word-break: break-all;
-}
-
-.resources-header .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.resource-actions {
-  display: flex;
-  flex-direction: column;
-}
-
-.effects-section {
+.effects-section,
+.resources-section {
   margin: 8px 0 24px;
   padding: 16px;
   border: 1px solid #262b3d;
@@ -108,17 +48,19 @@
   background: #10131f;
 }
 
-.effects-section-header {
+.section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.effects-section-header h2 {
+.section-header h2 {
   margin: 0;
   color: #ffffff;
   font-size: 16px;
+  font-weight: 500;
 }
 
 .effects-empty {
@@ -132,34 +74,188 @@
   gap: 8px;
 }
 
-.effect-item {
+.effect-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: 8px;
+}
+
+.effect-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 10px;
   border-radius: 16px;
   background: #1c2030;
+  border: 1px solid #262b3d;
+  max-width: 100%;
 }
 
 .effect-item.compact {
-  padding: 2px 6px;
+  padding: 2px 2px 2px 8px;
 }
 
 .effect-name {
   color: #ffffff;
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.effect-action.mat-mdc-icon-button.mat-mdc-button-base {
+  --mdc-icon-button-state-layer-size: 28px;
+  --mat-icon-button-touch-target-display: none;
+  width: var(--mdc-icon-button-state-layer-size);
+  height: var(--mdc-icon-button-state-layer-size);
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.effect-action.mat-mdc-icon-button.mat-mdc-button-base .mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
 }
 
 .effects-label {
   color: #a7acbd;
   font-size: 12px;
-  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resource-card.mat-mdc-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background-color: #151827;
+}
+
+.preview {
+  width: 200px;
+  height: 140px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d0f1a;
+  border: 1px solid #262b3d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.preview img,
+.preview video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.preview audio {
+  width: calc(100% - 16px);
+}
+
+.placeholder-icon {
+  font-size: 36px;
+  width: 36px;
+  height: 36px;
+  color: #62697d;
+}
+
+.resource-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prompt-text {
+  margin: 8px 0 0;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.meta {
+  margin: 4px 0 0;
+  color: #a7acbd;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.resource-info .prompt-text,
+.resource-info .meta {
+  margin: 0;
+}
+
+.resources-header .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.file-path {
+  overflow-wrap: anywhere;
 }
 
 .resource-effects {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.add-effect-button.mat-mdc-outlined-button.mat-mdc-button-base {
+  --mdc-outlined-button-container-height: 32px;
+  --mat-outlined-button-touch-target-display: none;
+  font-size: 12px;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.add-effect-button.mat-mdc-outlined-button.mat-mdc-button-base .mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  margin-right: 4px;
+}
+
+.resource-actions {
+  display: flex;
+  align-items: center;
   gap: 4px;
-  margin-top: 8px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .resources-shell {
+    padding: 24px 16px;
+  }
+
+  .resource-card.mat-mdc-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .preview {
+    width: 100%;
+    height: 200px;
+  }
+
+  .resource-actions {
+    align-self: flex-end;
+  }
 }
