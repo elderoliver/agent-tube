@@ -20,6 +20,7 @@ export const RESOURCE_TYPES: { value: ResourceType; label: string }[] = [
   { value: 'VIDEO', label: 'Video' },
   { value: 'AUDIO', label: 'Audio' },
   { value: 'PROMPT_VIDEO', label: 'Prompt Video' },
+  { value: 'PROMPT_AUDIO', label: 'Prompt Image' },
   { value: 'PROMPT_AUDIO', label: 'Prompt Audio' },
 ];
 
