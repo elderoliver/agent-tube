@@ -1,0 +1,58 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Agent' : 'Add Agent' }}</h2>
+
+<mat-dialog-content>
+  <div *ngIf="loadingProviders" class="loading-row">
+    <mat-spinner diameter="20"></mat-spinner>
+    <span>Loading providers…</span>
+  </div>
+
+  <form *ngIf="!loadingProviders" [formGroup]="form" (ngSubmit)="save()">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g. Default Editor" />
+      <mat-error *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">
+        Name is required.
+      </mat-error>
+      <mat-error *ngIf="form.get('name')?.hasError('maxlength')">
+        Max 100 characters.
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Provider</mat-label>
+      <mat-select formControlName="apiVendor" (selectionChange)="onVendorChange()">
+        <mat-option *ngFor="let p of providers" [value]="p.value">{{ p.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Model</mat-label>
+      <mat-select formControlName="model" (selectionChange)="onModelChange($event.value)">
+        <mat-option *ngFor="let m of modelsFor(form.value.apiVendor)" [value]="m">{{ m }}</mat-option>
+        <mat-option [value]="customModelSentinel">Custom model…</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width" *ngIf="useCustomModel">
+      <mat-label>Custom model name</mat-label>
+      <input matInput formControlName="customModel" placeholder="e.g. gpt-4o-2024-11-20" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>System prompt</mat-label>
+      <textarea matInput formControlName="prompt" rows="4" placeholder="Optional system prompt"></textarea>
+      <mat-error *ngIf="form.get('prompt')?.hasError('maxlength')">
+        Max 10000 characters.
+      </mat-error>
+    </mat-form-field>
+
+    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading || loadingProviders">
+    Save
+  </button>
+</mat-dialog-actions>

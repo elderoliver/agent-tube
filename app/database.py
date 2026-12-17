@@ -47,8 +47,79 @@ CREATE INDEX IF NOT EXISTS idx_project_step ON tblProject (step);
 CREATE INDEX IF NOT EXISTS idx_project_status ON tblProject (status);
 """
 
+_MIGRATION_002 = """
+CREATE TABLE IF NOT EXISTS tblAgent (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL UNIQUE,
+    api_vendor  TEXT    NOT NULL CHECK(api_vendor IN ('openai','deepseek')),
+    model       TEXT    NOT NULL,
+    prompt      TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_name ON tblAgent (name);
+CREATE INDEX IF NOT EXISTS idx_agent_vendor ON tblAgent (api_vendor);
+
+-- Rebuild tblProject to add the deferred foreign key
+-- agent_id -> tblAgent(id) ON DELETE SET NULL.
+DROP TABLE IF EXISTS tblProject_new;
+CREATE TABLE tblProject_new (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    name                TEXT    NOT NULL,
+    source_file         TEXT,
+    folder_path         TEXT    NOT NULL,
+    original_file_name  TEXT,
+    file_size           INTEGER,
+    poster_path         TEXT,
+    step                INTEGER NOT NULL DEFAULT 0,
+    status              TEXT    NOT NULL DEFAULT 'CREATED',
+    agent_id            INTEGER REFERENCES tblAgent(id) ON DELETE SET NULL,
+    group_template_id   INTEGER,
+    video_prompt        TEXT,
+    audio_prompt        TEXT,
+    cut_duration        INTEGER NOT NULL DEFAULT 6,
+    output_width        INTEGER,
+    output_height       INTEGER,
+    keep_audio          INTEGER NOT NULL DEFAULT 1,
+    export_fps          INTEGER NOT NULL DEFAULT 24,
+    export_codec        TEXT    NOT NULL DEFAULT 'libx264',
+    export_audio_codec  TEXT    NOT NULL DEFAULT 'aac',
+    export_bitrate      TEXT,
+    duration            REAL,
+    width               INTEGER,
+    height              INTEGER,
+    fps                 REAL,
+    has_audio           INTEGER NOT NULL DEFAULT 0,
+    created_at          TEXT    NOT NULL,
+    updated_at          TEXT    NOT NULL
+);
+
+INSERT INTO tblProject_new (
+    id, name, source_file, folder_path, original_file_name, file_size,
+    poster_path, step, status, agent_id, group_template_id, video_prompt,
+    audio_prompt, cut_duration, output_width, output_height, keep_audio,
+    export_fps, export_codec, export_audio_codec, export_bitrate, duration,
+    width, height, fps, has_audio, created_at, updated_at
+)
+SELECT
+    id, name, source_file, folder_path, original_file_name, file_size,
+    poster_path, step, status, agent_id, group_template_id, video_prompt,
+    audio_prompt, cut_duration, output_width, output_height, keep_audio,
+    export_fps, export_codec, export_audio_codec, export_bitrate, duration,
+    width, height, fps, has_audio, created_at, updated_at
+FROM tblProject;
+
+DROP TABLE tblProject;
+ALTER TABLE tblProject_new RENAME TO tblProject;
+
+CREATE INDEX IF NOT EXISTS idx_project_step ON tblProject (step);
+CREATE INDEX IF NOT EXISTS idx_project_status ON tblProject (status);
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
+    (2, _MIGRATION_002),
 ]
 
 

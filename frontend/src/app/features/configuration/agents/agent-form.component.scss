@@ -1,0 +1,20 @@
+.full-width {
+  width: 100%;
+}
+
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a7acbd;
+  padding: 8px 0;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 8px 0;
+}
+
+mat-dialog-content {
+  min-width: 320px;
+}

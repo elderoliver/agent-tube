@@ -1,5 +1,5 @@
 <div class="main-shell">
-  <header class="hero">
+  <header class="topbar">
     <div class="brand">
       <img src="logo.png" alt="AgentTube logo" class="brand-logo" />
       <div>
@@ -7,9 +7,20 @@
         <p class="brand-subtitle">AI-powered video editing agent</p>
       </div>
     </div>
-    <button mat-raised-button color="primary" routerLink="/project/new">
-      Start New Project
-    </button>
+    <div class="topbar-actions">
+      <button mat-button [matMenuTriggerFor]="configMenu">
+        <mat-icon>settings</mat-icon> Configuration
+      </button>
+      <mat-menu #configMenu="matMenu">
+        <button mat-menu-item routerLink="/configuration/agents">Agents</button>
+        <button mat-menu-item disabled>Template Groups</button>
+        <button mat-menu-item disabled>Templates</button>
+        <button mat-menu-item disabled>Effects</button>
+      </mat-menu>
+      <button mat-raised-button color="primary" routerLink="/project/new">
+        Start New Project
+      </button>
+    </div>
   </header>
 
   <section class="recent">

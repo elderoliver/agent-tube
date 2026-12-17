@@ -4,7 +4,7 @@
   padding: 32px 24px;
 }
 
-.hero {
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -33,6 +33,12 @@
 .brand-subtitle {
   margin: 4px 0 0;
   color: #a7acbd;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .recent h2 {

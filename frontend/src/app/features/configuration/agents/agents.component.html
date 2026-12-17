@@ -1,0 +1,43 @@
+<div class="agents-shell">
+  <header class="agents-header">
+    <div>
+      <h1>Agents</h1>
+      <p class="subtitle">Configure the AI agents used to analyze and edit videos.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-button routerLink="/">Back to Home</button>
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> Add Agent
+      </button>
+    </div>
+  </header>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load agents: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && agents.length === 0" class="state-message">
+    <p>No agents configured yet. Add an agent to get started.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && agents.length > 0" class="agent-list">
+    <mat-card *ngFor="let agent of agents" class="agent-card">
+      <mat-card-header>
+        <mat-card-title>{{ agent.name }}</mat-card-title>
+        <mat-card-subtitle>{{ providerLabel(agent.apiVendor) }} · {{ agent.model }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p class="prompt-preview">
+          {{ agent.prompt || 'No system prompt configured.' }}
+        </p>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <button mat-button color="primary" (click)="openEdit(agent)">Edit</button>
+        <button mat-button color="warn" (click)="delete(agent)">Delete</button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</div>
