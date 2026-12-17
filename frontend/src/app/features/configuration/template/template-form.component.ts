@@ -79,7 +79,14 @@ export class TemplateFormComponent {
   }
 
   private toNumber(v: unknown): number | null {
-    return v === null || v === undefined || v === '' ? null : Number(v);
+    if (v === null || v === undefined) {
+      return null;
+    }
+    if (typeof v === 'string' && v.trim() === '') {
+      return null;
+    }
+    const n = Number(v);
+    return Number.isNaN(n) ? null : n;
   }
 
   save(): void {
@@ -93,7 +100,7 @@ export class TemplateFormComponent {
       name: (v.name as string).trim(),
       type: v.type,
       duration: this.toNumber(v.duration),
-      prompt: v.prompt || '',
+      prompt: (v.prompt ?? '').trim(),
       transparency: v.transparency,
       sizeX: this.toNumber(v.sizeX),
       sizeY: this.toNumber(v.sizeY),

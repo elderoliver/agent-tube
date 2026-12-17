@@ -46,8 +46,14 @@
     </div>
 
     <div class="toggles">
-      <mat-slide-toggle formControlName="keepAudio">Keep audio</mat-slide-toggle>
-      <mat-slide-toggle formControlName="keepVideo">Keep video</mat-slide-toggle>
+      <mat-slide-toggle
+        [checked]="form.get('keepAudio')?.value"
+        (change)="form.get('keepAudio')?.setValue($event.checked)"
+      >Keep audio</mat-slide-toggle>
+      <mat-slide-toggle
+        [checked]="form.get('keepVideo')?.value"
+        (change)="form.get('keepVideo')?.setValue($event.checked)"
+      >Keep video</mat-slide-toggle>
     </div>
 
     <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
