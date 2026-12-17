@@ -1,0 +1,125 @@
+.upload-panel {
+  padding: 8px 0;
+}
+
+.hint {
+  color: #a7acbd;
+  margin: 0 0 16px;
+}
+
+.drop-zone {
+  border: 2px dashed #62697d;
+  border-radius: 12px;
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+  background-color: #151827;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: #00d9ff;
+  background-color: #1a1f33;
+}
+
+.upload-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #00d9ff;
+}
+
+.drop-title {
+  margin: 12px 0 4px;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.drop-subtitle {
+  margin: 0;
+  color: #a7acbd;
+  font-size: 13px;
+}
+
+.drop-limit {
+  margin: 4px 0 0;
+  color: #62697d;
+  font-size: 12px;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  color: #ffffff;
+}
+
+.file-name {
+  color: #ffffff;
+}
+
+.file-size {
+  color: #a7acbd;
+}
+
+mat-progress-bar {
+  margin: 8px 0;
+}
+
+.error-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.error-text {
+  color: #ff1744;
+}
+
+.metadata {
+  margin-top: 20px;
+}
+
+.metadata h3 {
+  color: #ffffff;
+  margin: 0 0 12px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #151827;
+  border: 1px solid #62697d;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #ffffff;
+}
+
+.meta-item .label {
+  color: #a7acbd;
+  font-size: 12px;
+}
+
+.poster {
+  margin-top: 16px;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid #62697d;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

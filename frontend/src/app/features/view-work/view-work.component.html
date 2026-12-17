@@ -14,9 +14,18 @@
       <span class="status-chip">{{ project.status }}</span>
     </header>
 
-    <mat-stepper [linear]="false" [selectedIndex]="currentStepIndex" labelPosition="bottom">
+    <mat-stepper
+      [linear]="false"
+      [selectedIndex]="selectedStep"
+      (selectionChange)="onStepChange($event)"
+      labelPosition="bottom"
+    >
       <mat-step label="Upload File" [completed]="currentStepIndex > 0">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+        <upload-component
+          [project]="project"
+          (uploaded)="onUploaded($event)"
+          (next)="goToNextStep()"
+        ></upload-component>
       </mat-step>
       <mat-step label="Select Template Group" [completed]="currentStepIndex > 1">
         <div class="step-placeholder">This step will be implemented in a later stage.</div>

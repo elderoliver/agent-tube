@@ -14,6 +14,13 @@ def _project_dir(project_id: int) -> Path:
     return PROJECTS_DIR / str(project_id)
 
 
+def source_dir(project_id: int) -> Path:
+    """Return the project's ``source`` folder path (created if missing)."""
+    base = _project_dir(project_id) / "source"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
 def create_project_folder(project_id: int) -> str:
     """Create the full folder structure for a project and return its path."""
     base = _project_dir(project_id)
@@ -52,6 +59,14 @@ def allowed_extensions(resource_type: str) -> set[str]:
     return _EXTENSIONS.get(resource_type, set())
 
 
+_VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".mpeg", ".mpg"}
+
+
+def allowed_video_extension(filename: str) -> bool:
+    """Return True when ``filename`` ends in a supported video extension."""
+    return Path(filename or "").suffix.lower() in _VIDEO_EXTENSIONS
+
+
 def save_template_resource_file(template_id: int, upload_file) -> str:
     """Save an uploaded template resource under ``data/assets/templates/{id}/``.
 
@@ -71,6 +86,21 @@ def save_template_resource_file(template_id: int, upload_file) -> str:
                 break
             out.write(chunk)
     return str(dest)
+
+
+def save_upload(upload_file, destination) -> int:
+    """Chunked copy of an uploaded file to ``destination``; returns bytes written."""
+    dest = Path(destination)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    total = 0
+    with dest.open("wb") as out:
+        while True:
+            chunk = upload_file.file.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+            total += len(chunk)
+    return total
 
 
 def resolve_template_resource_file(path: str | None) -> Path | None:

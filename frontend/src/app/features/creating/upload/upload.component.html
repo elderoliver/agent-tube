@@ -1,0 +1,82 @@
+<div class="upload-panel">
+  <p class="hint">Upload the raw video footage you want AgentTube to edit.</p>
+
+  <input
+    type="file"
+    #fileInput
+    hidden
+    [accept]="acceptedAttr"
+    (change)="onFileSelected($event)"
+  />
+
+  <div
+    class="drop-zone"
+    [class.drag-over]="dragging"
+    (click)="fileInput.click()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <mat-icon class="upload-icon">cloud_upload</mat-icon>
+    <p class="drop-title">Drop your file here</p>
+    <p class="drop-subtitle">or click to browse (.mp4, .mov, .avi, .mkv, .webm, .mpeg, .mpg)</p>
+    <p class="drop-limit">Max size: {{ maxSizeMb }} MB</p>
+  </div>
+
+  <div class="file-row" *ngIf="selectedFile">
+    <mat-icon>movie</mat-icon>
+    <span class="file-name">{{ selectedFile.name }}</span>
+    <span class="file-size">{{ formatSize(selectedFile.size) }}</span>
+  </div>
+
+  <mat-progress-bar *ngIf="uploading" mode="determinate" [value]="progress"></mat-progress-bar>
+
+  <div class="error-row" *ngIf="error">
+    <span class="error-text">{{ error }}</span>
+    <button *ngIf="selectedFile" mat-button color="primary" (click)="retry()">Retry</button>
+  </div>
+
+  <div class="metadata" *ngIf="isUploaded && project">
+    <h3>Uploaded video</h3>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="label">File</span>
+        <span>{{ project.originalFileName }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Size</span>
+        <span>{{ formatSize(project.fileSize) }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Duration</span>
+        <span>{{ formatDuration(project.duration) }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Resolution</span>
+        <span>{{ project.width }} × {{ project.height }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">FPS</span>
+        <span>{{ project.fps }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Audio</span>
+        <span>{{ project.hasAudio ? 'Yes' : 'No' }}</span>
+      </div>
+    </div>
+    <img *ngIf="project.posterPath" class="poster" [src]="posterUrl" alt="Video poster" />
+  </div>
+
+  <div class="actions">
+    <button *ngIf="isUploaded" mat-stroked-button type="button" (click)="replace()">Replace file</button>
+    <button
+      mat-raised-button
+      color="primary"
+      type="button"
+      [disabled]="!isUploaded || uploading"
+      (click)="goNext()"
+    >
+      Next
+    </button>
+  </div>
+</div>

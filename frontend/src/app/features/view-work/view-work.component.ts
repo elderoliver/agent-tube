@@ -7,6 +7,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Project } from '../../core/models/project';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { UploadComponent } from '../creating/upload/upload.component';
 
 @Component({
   selector: 'view-work-component',
@@ -16,6 +17,7 @@ import { NotificationService } from '../../core/services/notification.service';
     MatStepperModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    UploadComponent,
   ],
   templateUrl: './view-work.component.html',
   styleUrls: ['./view-work.component.scss'],
@@ -24,6 +26,7 @@ export class ViewWorkComponent implements OnInit {
   project: Project | null = null;
   loading = true;
   error: string | null = null;
+  selectedStep = 0;
 
   constructor(
     private route: ActivatedRoute,
@@ -47,6 +50,7 @@ export class ViewWorkComponent implements OnInit {
     this.projectService.getById(id).subscribe({
       next: (project) => {
         this.project = project;
+        this.selectedStep = this.currentStepIndex;
         this.loading = false;
       },
       error: (err) => {
@@ -71,15 +75,26 @@ export class ViewWorkComponent implements OnInit {
     if (step >= 1) {
       return 3;
     }
-    if (status === 'UPLOADED') {
-      return 1;
-    }
     if (status === 'SETTINGS_SAVED') {
       return 2;
     }
     if (status && (status.startsWith('PRE_EDIT') || status.startsWith('EDIT'))) {
       return 3;
     }
+    // CREATED and UPLOADED both belong to the Upload File step.
     return 0;
+  }
+
+  onStepChange(event: { selectedIndex: number }): void {
+    this.selectedStep = event.selectedIndex;
+  }
+
+  onUploaded(project: Project): void {
+    this.project = project;
+    this.selectedStep = this.currentStepIndex;
+  }
+
+  goToNextStep(): void {
+    this.selectedStep = Math.min(this.selectedStep + 1, 5);
   }
 }
