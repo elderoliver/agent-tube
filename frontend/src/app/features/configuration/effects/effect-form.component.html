@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Effect' : 'Add Effect' }}</h2>
+
+<mat-dialog-content>
+  <mat-spinner *ngIf="loading" diameter="28"></mat-spinner>
+
+  <form *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Effect</mat-label>
+      <mat-select formControlName="effectName" (selectionChange)="onEffectChange($event.value)">
+        <mat-optgroup *ngFor="let group of categories" [label]="group.label">
+          <mat-option *ngFor="let effect of group.effects" [value]="effect.name">
+            {{ effect.label }}
+          </mat-option>
+        </mat-optgroup>
+      </mat-select>
+    </mat-form-field>
+
+    <p *ngIf="selectedEffect" class="effect-description">{{ selectedEffect.description }}</p>
+
+    <ng-container *ngFor="let param of parameterDefs">
+      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'number'">
+        <mat-label>{{ param.label }}</mat-label>
+        <input matInput type="number" [formControlName]="param.key" [min]="param.min ?? null" [max]="param.max ?? null" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'select'">
+        <mat-label>{{ param.label }}</mat-label>
+        <mat-select [formControlName]="param.key">
+          <mat-option *ngFor="let option of param.options" [value]="option">{{ option }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'text'">
+        <mat-label>{{ param.label }}</mat-label>
+        <input matInput [formControlName]="param.key" />
+      </mat-form-field>
+    </ng-container>
+
+    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading || saving">Save</button>
+</mat-dialog-actions>

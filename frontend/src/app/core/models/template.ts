@@ -1,4 +1,5 @@
 import { TemplateResource } from './resource';
+import { AppliedEffect } from './effect';
 
 export interface Template {
   id: number;
@@ -17,7 +18,7 @@ export interface Template {
   resourceCount?: number;
   effectCount?: number;
   resources?: TemplateResource[];
-  effects?: unknown[];
+  effects?: AppliedEffect[];
   createdAt?: string;
   updatedAt?: string;
 }

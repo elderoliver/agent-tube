@@ -1,3 +1,5 @@
+import { AppliedEffect } from './effect';
+
 export type ResourceType = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'PROMPT_VIDEO' | 'PROMPT_AUDIO';
 
 export interface TemplateResource {
@@ -11,6 +13,7 @@ export interface TemplateResource {
   positionX?: number | null;
   positionY?: number | null;
   sortOrder: number;
+  effects?: AppliedEffect[];
   createdAt?: string;
   updatedAt?: string;
 }

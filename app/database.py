@@ -258,11 +258,40 @@ ALTER TABLE tblGroupTemplateItem_new RENAME TO tblGroupTemplateItem;
 CREATE INDEX IF NOT EXISTS idx_group_item_group ON tblGroupTemplateItem (group_template_id);
 """
 
+_MIGRATION_005 = """
+CREATE TABLE IF NOT EXISTS tblTemplateEffects (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    template_id   INTEGER NOT NULL REFERENCES tblTemplate(id) ON DELETE CASCADE,
+    effect_name   TEXT    NOT NULL,
+    parameter_1   TEXT,
+    parameter_2   TEXT,
+    parameter_3   TEXT,
+    parameter_4   TEXT,
+    created_at    TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_template_effects_template ON tblTemplateEffects (template_id);
+
+CREATE TABLE IF NOT EXISTS tblResourceEffects (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    template_resource_id INTEGER NOT NULL REFERENCES tblTemplateResource(id) ON DELETE CASCADE,
+    effect_name          TEXT    NOT NULL,
+    parameter_1          TEXT,
+    parameter_2          TEXT,
+    parameter_3          TEXT,
+    parameter_4          TEXT,
+    created_at           TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_resource_effects_resource ON tblResourceEffects (template_resource_id);
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
     (3, _MIGRATION_003),
     (4, _MIGRATION_004),
+    (5, _MIGRATION_005),
 ]
 
 

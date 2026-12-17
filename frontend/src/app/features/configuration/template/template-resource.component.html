@@ -26,33 +26,61 @@
     <button mat-button color="primary" (click)="load()">Retry</button>
   </div>
 
-  <div *ngIf="!loading && !error && resources.length === 0" class="state-message">
-    <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
-  </div>
+  <ng-container *ngIf="!loading && !error">
+    <section class="effects-section">
+      <div class="effects-section-header">
+        <h2>Template Effects</h2>
+        <button mat-button color="primary" (click)="addTemplateEffect()">
+          <mat-icon>add</mat-icon> Add Effect
+        </button>
+      </div>
+      <div *ngIf="templateEffects.length === 0" class="effects-empty">No effects applied to this template.</div>
+      <div *ngIf="templateEffects.length > 0" class="effect-list">
+        <div *ngFor="let effect of templateEffects" class="effect-item">
+          <span class="effect-name">{{ effectLabel(effect) }}</span>
+          <button mat-icon-button (click)="editTemplateEffect(effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button color="warn" (click)="removeTemplateEffect(effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+        </div>
+      </div>
+    </section>
 
-  <div *ngIf="!loading && !error && resources.length > 0" class="resource-list">
-    <mat-card *ngFor="let r of resources" class="resource-card">
-      <div class="preview">
-        <img *ngIf="r.type === 'IMAGE' && isUrl(r.filePath)" [src]="r.filePath" alt="preview" />
-        <video *ngIf="r.type === 'VIDEO' && isUrl(r.filePath)" [src]="r.filePath" controls></video>
-        <audio *ngIf="r.type === 'AUDIO' && isUrl(r.filePath)" [src]="r.filePath" controls></audio>
-        <mat-icon *ngIf="!isUrl(r.filePath)" class="placeholder-icon">insert_drive_file</mat-icon>
-      </div>
-      <div class="resource-info">
-        <mat-chip-set>
-          <mat-chip>{{ r.type }}</mat-chip>
-        </mat-chip-set>
-        <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
-        <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
-          <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
-          <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
-        </p>
-        <p class="meta" *ngIf="r.filePath && !isUrl(r.filePath)">{{ r.filePath }}</p>
-      </div>
-      <div class="resource-actions">
-        <button mat-icon-button (click)="openEdit(r)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
-        <button mat-icon-button color="warn" (click)="remove(r)" aria-label="Remove"><mat-icon>delete</mat-icon></button>
-      </div>
-    </mat-card>
-  </div>
+    <div *ngIf="resources.length === 0" class="state-message">
+      <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
+    </div>
+
+    <div *ngIf="resources.length > 0" class="resource-list">
+      <mat-card *ngFor="let r of resources" class="resource-card">
+        <div class="preview">
+          <img *ngIf="r.type === 'IMAGE' && isUrl(r.filePath)" [src]="r.filePath" alt="preview" />
+          <video *ngIf="r.type === 'VIDEO' && isUrl(r.filePath)" [src]="r.filePath" controls></video>
+          <audio *ngIf="r.type === 'AUDIO' && isUrl(r.filePath)" [src]="r.filePath" controls></audio>
+          <mat-icon *ngIf="!isUrl(r.filePath)" class="placeholder-icon">insert_drive_file</mat-icon>
+        </div>
+        <div class="resource-info">
+          <mat-chip-set>
+            <mat-chip>{{ r.type }}</mat-chip>
+          </mat-chip-set>
+          <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
+          <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
+            <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
+            <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
+          </p>
+          <p class="meta" *ngIf="r.filePath && !isUrl(r.filePath)">{{ r.filePath }}</p>
+          <div class="resource-effects" *ngIf="r.effects?.length">
+            <span class="effects-label">Effects:</span>
+            <div class="effect-item compact" *ngFor="let effect of r.effects">
+              <span class="effect-name">{{ effectLabel(effect) }}</span>
+              <button mat-icon-button (click)="editResourceEffect(r, effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button color="warn" (click)="removeResourceEffect(r, effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+            </div>
+          </div>
+        </div>
+        <div class="resource-actions">
+          <button mat-icon-button (click)="addResourceEffect(r)" aria-label="Add effect"><mat-icon>add</mat-icon></button>
+          <button mat-icon-button (click)="openEdit(r)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button color="warn" (click)="remove(r)" aria-label="Remove"><mat-icon>delete</mat-icon></button>
+        </div>
+      </mat-card>
+    </div>
+  </ng-container>
 </div>

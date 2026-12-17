@@ -7,9 +7,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
 
 from app.config import MAX_UPLOAD_SIZE_BYTES
-from app.dal import resource_dal, template_dal
+from app.dal import effect_dal, resource_dal, template_dal
 from app.database import get_db
 from app.errors import ApiError
+from app.models.effect import EffectRead
 from app.models.resource import RESOURCE_TYPES, ResourceRead
 from app.models.template import TemplateCreate, TemplateRead, TemplateSummary, TemplateUpdate
 from app.services import storage_service
@@ -75,24 +76,31 @@ def _validate_template_fields(
     }
 
 
+def _effects_read(conn, kind: str, fk_id: int) -> list[dict]:
+    """Load applied effects (camelCase) for a template or resource."""
+    table = "tblTemplateEffects" if kind == "template" else "tblResourceEffects"
+    if not template_dal.table_exists(conn, table):
+        return []
+    return [
+        EffectRead.model_validate(row).model_dump(by_alias=True)
+        for row in effect_dal.list_by(conn, kind, fk_id)
+    ]
+
+
+def _resource_read(conn, row: dict) -> ResourceRead:
+    resource = ResourceRead.model_validate(row)
+    resource.effects = _effects_read(conn, "resource", row["id"])
+    return resource
+
+
 def _template_read(conn, row: dict) -> dict:
     resources = [
-        ResourceRead.model_validate(r)
+        _resource_read(conn, r)
         for r in resource_dal.list_by_template(conn, row["id"])
     ]
-    # tblTemplateEffects is created in Step 5; there are no effects before then.
-    effects: list[dict] = []
-    if template_dal.table_exists(conn, "tblTemplateEffects"):
-        effects = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM tblTemplateEffects WHERE template_id = ? ORDER BY id",
-                (row["id"],),
-            ).fetchall()
-        ]
     template = TemplateRead.model_validate(row)
     template.resources = resources
-    template.effects = effects
+    template.effects = _effects_read(conn, "template", row["id"])
     return template.model_dump(by_alias=True)
 
 
@@ -201,14 +209,14 @@ def delete_template(template_id: int, conn=Depends(get_db)):
 def list_resources(template_id: int, conn=Depends(get_db)) -> dict:
     _template_or_404(conn, template_id)
     rows = resource_dal.list_by_template(conn, template_id)
-    data = [ResourceRead.model_validate(r).model_dump(by_alias=True) for r in rows]
+    data = [_resource_read(conn, r).model_dump(by_alias=True) for r in rows]
     return {"data": data}
 
 
 @router.get("/resources/{resource_id}")
 def get_resource(resource_id: int, conn=Depends(get_db)) -> dict:
     row = _resource_or_404(conn, resource_id)
-    return {"data": ResourceRead.model_validate(row).model_dump(by_alias=True)}
+    return {"data": _resource_read(conn, row).model_dump(by_alias=True)}
 
 
 @router.post("/templates/{template_id}/resources", status_code=201)

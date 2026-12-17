@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,11 +10,14 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Template, templateCutsVideo, templateTypeLabel } from '../../../core/models/template';
 import { TemplateResource, isUrl } from '../../../core/models/resource';
+import { AppliedEffect, EffectDefinition, effectLabel } from '../../../core/models/effect';
 import { TemplateService } from '../../../core/services/template.service';
 import { ResourceService } from '../../../core/services/resource.service';
+import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
 import { ResourceFormComponent } from './resource-form.component';
+import { EffectFormComponent } from '../effects/effect-form.component';
 
 @Component({
   selector: 'template-resource',
@@ -34,6 +38,7 @@ export class TemplateResourceComponent implements OnInit {
   templateId: number;
   template: Template | null = null;
   resources: TemplateResource[] = [];
+  catalog: EffectDefinition[] = [];
   loading = true;
   error: string | null = null;
 
@@ -41,6 +46,7 @@ export class TemplateResourceComponent implements OnInit {
     private route: ActivatedRoute,
     private templateService: TemplateService,
     private resourceService: ResourceService,
+    private effectsService: EffectsService,
     private dialog: MatDialog,
     private notifications: NotificationService,
   ) {
@@ -48,7 +54,19 @@ export class TemplateResourceComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadCatalog();
     this.load();
+  }
+
+  loadCatalog(): void {
+    this.effectsService.getCatalog().subscribe({
+      next: (catalog) => (this.catalog = catalog),
+      error: () => {},
+    });
+  }
+
+  get templateEffects(): AppliedEffect[] {
+    return this.template?.effects ?? [];
   }
 
   load(): void {
@@ -120,6 +138,75 @@ export class TemplateResourceComponent implements OnInit {
       this.resourceService.delete(resource.id).subscribe({
         next: () => {
           this.notifications.success('Resource removed');
+          this.load();
+        },
+        error: (err) => this.notifications.error(err.message),
+      });
+    });
+  }
+
+  effectLabel(effect: AppliedEffect): string {
+    return effectLabel(effect, this.catalog);
+  }
+
+  addTemplateEffect(): void {
+    this.openEffectForm('template', this.templateId, null);
+  }
+
+  editTemplateEffect(effect: AppliedEffect): void {
+    this.openEffectForm('template', this.templateId, effect);
+  }
+
+  removeTemplateEffect(effect: AppliedEffect): void {
+    this.confirmRemoveEffect(
+      `Remove "${this.effectLabel(effect)}" from this template?`,
+      () => this.effectsService.removeTemplateEffect(this.templateId, effect.id),
+    );
+  }
+
+  addResourceEffect(resource: TemplateResource): void {
+    this.openEffectForm('resource', resource.id, null);
+  }
+
+  editResourceEffect(resource: TemplateResource, effect: AppliedEffect): void {
+    this.openEffectForm('resource', resource.id, effect);
+  }
+
+  removeResourceEffect(resource: TemplateResource, effect: AppliedEffect): void {
+    this.confirmRemoveEffect(
+      `Remove "${this.effectLabel(effect)}" from this ${resource.type} resource?`,
+      () => this.effectsService.removeResourceEffect(resource.id, effect.id),
+    );
+  }
+
+  private openEffectForm(
+    target: 'template' | 'resource',
+    targetId: number,
+    applied: AppliedEffect | null,
+  ): void {
+    const ref = this.dialog.open(EffectFormComponent, {
+      width: '480px',
+      data: { target, targetId, applied },
+    });
+    ref.afterClosed().subscribe((result) => {
+      if (result) {
+        this.load();
+      }
+    });
+  }
+
+  private confirmRemoveEffect(message: string, request: () => Observable<null>): void {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      data: { title: 'Remove effect', message, confirmLabel: 'Remove' },
+    });
+    ref.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+      request().subscribe({
+        next: () => {
+          this.notifications.success('Effect removed');
           this.load();
         },
         error: (err) => this.notifications.error(err.message),

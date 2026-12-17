@@ -1,0 +1,39 @@
+<div class="effects-shell">
+  <header class="effects-header">
+    <div>
+      <h1>Effects</h1>
+      <p class="subtitle">Browse the available video and audio effects powered by MoviePy.</p>
+    </div>
+    <button mat-button routerLink="/">Back to Home</button>
+  </header>
+
+  <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="error && !loading" class="state-message">
+    <p>Could not load effects: {{ error }}</p>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </div>
+
+  <div *ngFor="let group of groups" class="category-group">
+    <h2 class="category-title">{{ group.label }}</h2>
+    <div class="effect-grid">
+      <mat-card *ngFor="let effect of group.effects" class="effect-card">
+        <mat-card-header>
+          <mat-card-title>{{ effect.label }}</mat-card-title>
+          <mat-card-subtitle>{{ effect.name }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p class="effect-description">{{ effect.description }}</p>
+          <p class="effect-params">{{ paramSummary(effect) }}</p>
+          <mat-chip-set>
+            <mat-chip>{{ targetLabel(effect.target) }}</mat-chip>
+          </mat-chip-set>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && !error && groups.length === 0" class="state-message">
+    <p>No effects available.</p>
+  </div>
+</div>
