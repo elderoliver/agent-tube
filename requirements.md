@@ -1352,6 +1352,7 @@ STATUS: NOT DONE
 
 ---
 
+```markdown
 ## Step 8. Pre-Editing Process
 
 ### Description
@@ -1360,66 +1361,173 @@ Implement the **3.1 Pre-Editing Process** component of the CREATING WORK FLOW.
 
 Purpose:
 - Analyze the uploaded video and prepare pre-editing instructions.
-- Run Whisper transcription with word/sentence timestamps.
+- Run Whisper transcription with word timestamps and group words into
+  sentence-level segments.
 - Extract video and audio metadata.
 - Perform AI-assisted content analysis using the configured agent and the
-  selected pre-editing templates (type 1).
-- Identify segments that may require editing (cuts, silent sections, filters,
-  transitions).
-- Let the user review, approve, or remove each suggestion.
-- Apply approved edits with MoviePy and generate an intermediate pre-edited
-  video.
+  selected **pre-editing templates (type 1)**.
+- The AI agent MUST suggest "tips" **based only on the existing pre-editing
+  templates** selected for the project. It must not invent new editing rules.
+- Every LangChain invocation MUST return a **structured JSON plan** containing
+  all the templates the agent selected and the exact timestamps where each
+  template must be applied.
+- The JSON plan is saved to the project folder, persisted to the database, and
+  presented to the user for review (approve/remove).
+- After approval, the backend applies the approved tips with MoviePy and
+  generates an intermediate pre-edited video.
 
 Workflow (backend):
-1. Load the project source video and metadata.
-2. Transcribe audio with Whisper (word timestamps). Save `transcript.json` and
-   `transcript.txt` to `data/projects/{projectId}/transcripts/`.
-3. Detect silent/quiet intervals by analyzing the audio track energy (numpy RMS
-   over windows).
-4. Build segments (sentence-level) with start/end times and transcription text.
-5. Call the AI agent (LangChain, configured `tblAgent` + `video_prompt`) with:
-   - segment transcriptions and timings
-   - silence intervals
-   - the project's pre-editing templates (type 1)
-   - the `cut_duration` setting.
-   The agent returns structured suggestions: for each segment, action
-   (`KEEP`/`CUT`/`TRANSITION`/`FILTER`/`EFFECT`), optional template reference,
-   and a human-readable suggestion.
-6. Persist suggestions to `tblProjectSegment` and mark used templates in
-   `tblProjectTemplate` (phase 1).
-7. Show the review screen to the user.
-8. After user approval, render the pre-edited video:
-   - Load the source `VideoFileClip`.
-   - For each approved/kept segment, create `subclipped(start, end)`.
-   - Apply approved segment effects/templates via the effects engine.
-   - Concatenate clips in order (`concatenate_videoclips`).
-   - Write `data/projects/{projectId}/processed/pre_edit_output.mp4` with the
-     export settings.
-   - Close all clips.
-9. Update `tblProject.source_file` to the new file, set `step = 1`,
-   `status = 'PRE_EDIT_DONE'`.
+
+1. Load the project and its source video.
+2. Transcribe the audio with Whisper (word timestamps). Save
+   `transcript.json` and `transcript.txt` to
+   `data/projects/{projectId}/transcripts/`.
+3. Detect silent/quiet intervals by analyzing audio energy.
+4. Build sentence-level segments with `start`, `end`, and transcription text.
+5. Load the project's **pre-editing templates (type 1)** from
+   `tblProjectTemplate` / `tblTemplate`, including each template's:
+   - `id`, `name`, `prompt`, `duration`, `transparency`, `size_x`, `size_y`
+   - nested `resources` and `effects`
+6. Build the LangChain prompt:
+   - system prompt = `tblAgent.prompt` + global instructions (see
+     "AI Suggestion Contract" below)
+   - user payload = video metadata, sentence segments with timestamps,
+     silence intervals, project settings (`cut_duration`, `keep_audio`), and
+     the **complete template catalog for this phase**
+7. Invoke the agent and parse the response as the structured
+   **Pre-Edit Plan JSON** (schema below).
+8. Validate the plan:
+   - every `templateId` must exist and be a type-1 template assigned to the
+     project
+   - all timestamps must be within the source duration
+   - invalid tips are dropped and reported in the job message
+9. Save the plan file to
+   `data/projects/{projectId}/pre_edit_plan.json`.
+10. Persist the plan:
+    - `tblProjectSegment` — one row per tip/segment with `start`, `end`,
+      `transcription`, `suggestion`, `action_type`, `template_id`,
+      `approved = 0`, `removed = 0`
+    - `tblProjectTemplate` — mark all type-1 templates used by the plan
+      (`phase = 1`, `approved = 0`, `removed = 0`)
+11. Show the review screen to the user.
+12. After user approval, render the pre-edited video:
+    - Apply approved CUT tips by removing those time ranges.
+    - Apply approved FILTER/TRANSITION/EFFECT tips to their subclips using
+      the effects engine from Step 5.
+    - Concatenate kept clips in chronological order.
+    - Write `data/projects/{projectId}/processed/pre_edit_output.mp4` using
+      the project export settings.
+    - Close all MoviePy clips.
+13. Update `tblProject.source_file` to the new file, set `step = 1`,
+    `status = 'PRE_EDIT_DONE'`.
 
 Business rules:
-- Only templates of type 1 (pre-editing) are used in this step.
-- The user must approve or remove each segment suggestion before rendering.
-- Segments marked `removed`/`CUT` are excluded from the rendered video.
+- Only templates of type 1 (pre-editing) are passed to the agent in this step.
+- The agent MUST select templates only from the provided catalog.
+- Every generated tip MUST include a template reference and a timestamp range.
+- The user must approve or remove each tip before rendering.
+- Tips marked `removed` (or `CUT`) are excluded from the rendered video.
 - If the video has no audio, skip Whisper and use metadata-only analysis.
 - The pre-edited output becomes the new source file for the Editing Process.
 
 Dependencies:
-- Steps 2 (agents), 4/5 (templates/effects), 6 (upload), 7 (group + settings).
+- Steps 2 (agents), 4/5 (templates/resources/effects), 6 (upload),
+  7 (group + settings).
 - Whisper, LangChain, and MoviePy available.
+
+---
+
+### AI Suggestion Contract — Pre-Edit Plan JSON (Step 8)
+
+Every LangChain invocation in this step MUST return a single JSON object that
+conforms to the following schema. The backend saves the exact JSON to
+`data/projects/{projectId}/pre_edit_plan.json` and also persists it relationally.
+
+```json
+{
+  "phase": "PRE_EDIT",
+  "projectId": 12,
+  "generatedAt": "2025-01-01T10:00:00Z",
+  "tips": [
+    {
+      "order": 0,
+      "templateId": 8,
+      "templateName": "Cut Silent Sections",
+      "actionType": "CUT",
+      "start": 10.5,
+      "end": 14.2,
+      "reason": "Silent section with no speech detected.",
+      "effects": []
+    },
+    {
+      "order": 1,
+      "templateId": 9,
+      "templateName": "Brightness Boost",
+      "actionType": "FILTER",
+      "start": 6.0,
+      "end": 10.5,
+      "reason": "Segment is darker than the rest of the video.",
+      "effects": [
+        { "effectName": "EFFECT_LUMINOSITY_CONTRAST", "parameters": ["0", "20"] }
+      ]
+    }
+  ]
+}
+```
+
+Field rules:
+
+- `phase` — always `"PRE_EDIT"`.
+- `projectId` — the current project id.
+- `generatedAt` — ISO-8601 timestamp of generation.
+- `tips` — ordered array of suggestions. Each tip:
+  - `order` — integer, chronological order starting at 0.
+  - `templateId` — MUST be the id of an existing type-1 template from the
+    catalog provided to the agent.
+  - `templateName` — the catalog name of that template (for human review).
+  - `actionType` — one of `KEEP`, `CUT`, `FILTER`, `TRANSITION`, `EFFECT`.
+    - `CUT` removes the time range.
+    - `FILTER` / `TRANSITION` / `EFFECT` apply the tip's effects to the range.
+    - `KEEP` keeps the range unchanged (used for explicit approval).
+  - `start`, `end` — floats in seconds; `0 <= start < end <= videoDuration`.
+    If a template has `duration` set, `end` may be omitted and defaults to
+    `start + template.duration`; otherwise `end` is required.
+  - `reason` — short human-readable justification.
+  - `effects` — array of effects to apply to that range. Each effect:
+    - `effectName` — an existing effect from the Step 5 catalog (uppercase).
+    - `parameters` — array of 0-4 string values matching that effect's
+      parameter definition. Defaults are used when omitted.
+
+Prompt construction rules (backend):
+- The system prompt is `tblAgent.prompt`.
+- The user message includes the section "TEMPLATE CATALOG" listing every
+  selected type-1 template with `id`, `name`, `prompt`, `duration`,
+  `transparency`, `sizeX`, `sizeY`, and nested `resources` / `effects`.
+- The instruction text MUST state:
+  - "Suggest tips ONLY using templates from the provided catalog."
+  - "For every selected template, return the exact timestamps where it applies."
+  - "Never invent template ids, effect names, or resource ids."
+  - "Return only the JSON object defined by the schema."
+
+Validation rules (backend, after parsing):
+- Unknown `templateId` → tip rejected with a warning in the job message.
+- `actionType` not in the allowed set → normalized to `KEEP`.
+- `start`/`end` outside the source duration → clamped to valid bounds.
+- `start >= end` → tip rejected.
+- Unknown `effectName` or invalid `parameters` → effect ignored for that tip.
 
 ### Database
 
 Create `tblProjectSegment` (section 5.10) and `tblJob` (section 5.11).
 
 Populate/update:
-- `tblProjectSegment` — one row per analysis segment/suggestion with
-  `approved`/`removed` review state.
-- `tblProjectTemplate` — rows for pre-editing templates used, with
-  `approved`/`removed` updated from the review.
-- `tblJob` — job rows of type `PRE_EDIT_ANALYSIS` and `PRE_EDIT_RENDER`.
+- `tblProjectSegment` — one row per tip with `start_time`, `end_time`,
+  `suggestion` (the tip `reason`), `action_type`, `template_id`,
+  `transcription` (the matching sentence text, if any), `approved = 0`,
+  `removed = 0`.
+- `tblProjectTemplate` — rows for the type-1 templates used by the plan
+  (`phase = 1`, `approved = 0`, `removed = 0`), updated by the review.
+- `tblJob` — jobs `PRE_EDIT_ANALYSIS` and `PRE_EDIT_RENDER`.
 - `tblProject` — `source_file`, `step = 1`, `status`, `updated_at`.
 
 Required database operations:
@@ -1431,81 +1539,105 @@ Required database operations:
 ### Backend
 
 Files and responsibilities:
+- `app/models/plan.py` — Pydantic schemas:
+  - `PlanEffect { effectName: str, parameters: list[str] = [] }`
+  - `PreEditTip { order: int, templateId: int, templateName: str,
+    actionType: Literal['KEEP','CUT','FILTER','TRANSITION','EFFECT'],
+    start: float, end: float | None = None, reason: str,
+    effects: list[PlanEffect] = [] }`
+  - `PreEditPlan { phase: Literal['PRE_EDIT'], projectId: int,
+    generatedAt: str, tips: list[PreEditTip] }`
 - `app/services/transcription_service.py`:
-  - `transcribe(path, project_id) -> dict` using Whisper
-    (`whisper.load_model(WHISPER_MODEL)`).
-  - Request `word_timestamps=True`.
-  - Group words into sentence-level segments using punctuation/gap heuristics.
-  - Save `transcript.json` (full word timestamps) and `transcript.txt`
-    (readable transcript) to the project transcripts folder.
-  - Return segments `[{start, end, text}]`.
-- `app/services/analysis_service.py`:
-  - `analyze_pre_edit(project, agent, segments, silence_intervals, templates)`
-  - Builds a LangChain prompt from the agent prompt + video prompt + segment
-    data + template definitions.
-  - Uses a Pydantic output parser to obtain structured suggestions
-    (`PreEditSuggestion` list: start, end, actionType, templateId?, suggestion).
-  - Returns persisted segment rows.
+  - `transcribe(path, project_id) -> list[Segment]` using Whisper with
+    `word_timestamps=True`.
+  - Group words into sentence-level segments.
+  - Save `transcript.json` and `transcript.txt` to the transcripts folder.
+- `app/services/plan_service.py`:
+  - `build_template_catalog(project_id, phase) -> list[dict]` — loads
+    templates with nested resources/effects.
+  - `render_pre_edit_prompt(agent_prompt, project, segments, silence,
+    catalog) -> str` — builds the LangChain prompt.
+  - `invoke_pre_edit_plan(...) -> PreEditPlan` — invokes LangChain with
+    structured output:
+    - Use `model.with_structured_output(PreEditPlan)` when supported;
+      otherwise use `PydanticOutputParser` / `JsonOutputParser`.
+    - On parse failure, retry up to 2 times, appending the parse error to the
+      prompt.
+    - Raise `PLAN_GENERATION_FAILED` if all retries fail.
+  - `validate_pre_edit_plan(plan, project, catalog) -> PreEditPlan` — applies
+    the validation rules above.
+  - `save_plan_file(project_id, "pre_edit_plan.json", plan_dict)` — writes the
+    raw JSON to `data/projects/{projectId}/pre_edit_plan.json`.
 - `app/services/job_service.py`:
-  - `create_job(project_id, job_type) -> job_id`
-  - `update_job(job_id, status, progress, message, error=None)`
-  - `run_background(job_id, func)` — executes `func` in a background thread and
-    updates job status/progress.
+  - `create_job`, `update_job`, `run_background` (reused from the common
+    background-job service).
 - `app/services/editing_service.py`:
-  - `render_pre_edit(project_id, approved_segment_ids)`:
-    - Load source, build subclips, apply effects, concatenate, write output.
-    - Update progress in `tblJob` (0-100) between phases.
-    - Close all clips in `finally`.
-    - On success update project source/step/status.
-    - On failure set job ERROR with the exception message.
+  - `render_pre_edit(project_id, approved_tip_ids)`:
+    - Load the approved tips sorted by `start`.
+    - Build the kept timeline by removing CUT ranges (use
+      `with_section_cut_out` sequentially or build subclips and concatenate).
+    - For FILTER/TRANSITION/EFFECT tips, apply `effects` to the matching
+      subclip via `apply_effect` from Step 5.
+    - Concatenate and write
+      `data/projects/{projectId}/processed/pre_edit_output.mp4`.
+    - Update job progress; close all clips in `finally`.
+    - On success update `tblProject.source_file`, `step = 1`,
+      `status = 'PRE_EDIT_DONE'`.
+    - On failure set job `ERROR` and leave the original source untouched.
 - `app/routers/process.py`:
-  - `POST /api/projects/{projectId}/pre-edit/start` → validates project state
-    (has source, group selected); creates `PRE_EDIT_ANALYSIS` job; starts
-    background transcription + analysis; returns `{ jobId }`.
-  - `GET /api/projects/{projectId}/pre-edit/status` → latest job status
-    (`{ status, progress, message, error }`).
-  - `GET /api/projects/{projectId}/pre-edit/result` → segment suggestions with
-    template/effect details for review.
+  - `POST /api/projects/{projectId}/pre-edit/start` → validates project state;
+    creates `PRE_EDIT_ANALYSIS` job; runs transcription + plan generation in
+    background; returns `{ jobId }`.
+  - `GET /api/projects/{projectId}/pre-edit/status` → latest job
+    `{ status, progress, message, error }`.
+  - `GET /api/projects/{projectId}/pre-edit/result` → the persisted tips from
+    `tblProjectSegment` joined with template/effect details.
+  - `GET /api/projects/{projectId}/pre-edit/plan` → the saved
+    `pre_edit_plan.json` (raw JSON).
   - `POST /api/projects/{projectId}/pre-edit/review` body
     `{ items: [{ segmentId, approved, removed }] }` → save review state.
   - `POST /api/projects/{projectId}/pre-edit/apply` → creates
-    `PRE_EDIT_RENDER` job; starts `render_pre_edit` in background; returns
-    `{ jobId }`. Polling uses the same status endpoint.
-- Reuse `app/effects/moviepy_effects.py` from Step 5 to apply effects.
-- Reuse `app/services/llm_service.py` from Step 2 to build the agent.
+    `PRE_EDIT_RENDER` job; runs `render_pre_edit` in background; returns
+    `{ jobId }`.
+
+Reuse:
+- `app/effects/moviepy_effects.py` (Step 5) for effect application.
+- `app/services/llm_service.py` (Step 2) for the LangChain model factory.
 
 Error handling:
 - Missing project/source → 404/400.
-- Transcription failure (no audio / Whisper error) → job ERROR with clear
-  message; analysis may continue with metadata-only data.
-- LLM API failure → retry once; on second failure job ERROR.
-- MoviePy render failure → job ERROR; keep original source intact.
+- Transcription failure → job `ERROR` with clear message; analysis may
+  continue metadata-only.
+- LLM or JSON parse failure → retry twice; then job `ERROR`.
+- MoviePy render failure → job `ERROR`; keep original source intact.
 
 ### Frontend
 
 Files and responsibilities:
-- `core/models/segment.ts`, `core/models/job.ts`.
+- `core/models/segment.ts`, `core/models/job.ts`, `core/models/pre-edit-plan.ts`.
 - `core/services/process.service.ts`:
   - `startPreEdit(projectId)`
   - `getPreEditStatus(projectId)` (poll every 2s)
   - `getPreEditResult(projectId)`
+  - `getPreEditPlan(projectId)` (raw JSON viewer, optional)
   - `reviewPreEdit(projectId, items)`
   - `applyPreEdit(projectId)`
 - `features/creating/pre-edit/pre-edit-process.component.ts`:
   - "Start Pre-Editing" button.
-  - Progress indicator with phases: "Transcribing audio", "Analyzing content",
-    "Generating suggestions" (driven by job status/progress).
+  - Progress phases: "Transcribing audio", "Generating suggestions",
+    "Validating plan".
   - Review screen:
-    - Timeline-style list of segments with timecodes (e.g. `00:00 - 00:06`),
-      transcription excerpt, and suggestion label (e.g. "Cut silent section",
-      "Apply EFFECT_FADE_IN").
-    - Each segment has Approve / Remove toggle.
+    - List of tips as cards, each showing:
+      - template name and type badge
+      - timecode range (e.g. `00:10 - 00:14`)
+      - the tip `reason`
+      - chips for each effect
+    - Approve / Remove toggle per tip.
     - Select all / clear all controls.
-    - Summary of total cuts and estimated output duration.
-  - "Apply Approved Edits" button → render progress ("Rendering pre-edited
-    video", percentage).
-  - On success: success snackbar and "Next" → Editing Process.
-  - Error handling: inline error message with retry.
+    - Summary: total tips, number of cuts, estimated output duration.
+  - "Apply Approved Edits" button → render progress percentage.
+  - On success: snackbar and "Next" → Editing Process.
+  - Error handling with retry.
 - Update `ViewWorkComponent`:
   - Render `PreEditProcessComponent` for the pre-editing stage.
   - Highlight the "Pre-Editing Process" stepper step.
@@ -1524,74 +1656,221 @@ Implement the **3.2 Editing Process** component of the CREATING WORK FLOW.
 
 Purpose:
 - Execute the automated video editing workflow after pre-editing.
-- Run AI enhancement analysis using the configured agent and the selected edit
-  templates (type 2).
-- Suggest additional media elements (memes, images, video clips, sound effects,
-  background music, audio effects, text overlays, compositions, transitions,
-  zoom, transparency).
-- Use SerpAPI to search and download media assets for `PROMPT_VIDEO` /
-  `PROMPT_AUDIO` resources; organize assets into the project `assets` folder.
-- Let the user review, approve, or remove each proposed edit.
-- Execute the approved edits with MoviePy and export the final video.
+- Run AI enhancement analysis using the configured agent and the selected
+  **edit templates (type 2)**.
+- The AI agent MUST suggest "tips" **based only on the existing edit
+  templates** selected for the project.
+- Every LangChain invocation MUST return a **structured JSON plan** containing
+  all the templates the agent selected, the timestamps where each template
+  must be applied, and the resource assignments for each application.
+- The JSON plan is saved to the project folder.
+- Resources of type `PROMPT_VIDEO` / `PROMPT_AUDIO` are resolved via SerpAPI
+  (first best result is downloaded to the project assets folder).
+- The user reviews, approves, or removes each proposed template application.
+- The backend executes the approved plan with MoviePy and exports the final
+  video.
 
 Workflow (backend):
-1. Load the current source video (pre-edited output) and transcript.
-2. Call the AI agent (LangChain) with the configured agent, `audio_prompt`,
-   project settings, and the project's edit templates (type 2).
-3. The agent returns a structured editing plan:
-   - Which edit templates to use.
-   - For each template/resource: timing, position, size, text, effects.
-   - Which resources need to be fetched via SerpAPI (PROMPT_VIDEO/PROMPT_AUDIO).
-4. Resolve resources:
-   - For `PROMPT_VIDEO` / `PROMPT_AUDIO` (and `IMAGE` prompts when configured),
-     call SerpAPI with the prompt; pick the first best result; download it to
+
+1. Load the current source video (the pre-edited output) and the transcript.
+2. Load the project's **editing templates (type 2)** from `tblProjectTemplate`
+   / `tblTemplate`, including each template's:
+   - `id`, `name`, `prompt`, `duration`, `transparency`, `size_x`, `size_y`,
+     `keep_audio`, `keep_video`
+   - nested `resources` (type, prompt, file path, size, position)
+   - nested `effects`
+3. Build the LangChain prompt:
+   - system prompt = `tblAgent.prompt` + global instructions
+   - user payload = video metadata, sentence segments with timestamps,
+     transcript, project settings, and the **complete edit template catalog**
+4. Invoke the agent and parse the response as the structured
+   **Edit Plan JSON** (schema below).
+5. Validate the plan:
+   - every `templateId` must exist and be a type-2 template assigned to the
+     project
+   - all timestamps must be within the source duration
+   - resource assignments must reference existing resource ids or valid
+     PROMPT_* resources
+6. Save the plan file to `data/projects/{projectId}/edit_plan.json`.
+7. Persist the plan:
+   - `tblProjectTemplate` — mark all type-2 templates used by the plan
+     (`phase = 2`, `approved = 0`, `removed = 0`)
+   - Create project-scoped generated templates in `tblTemplate`
+     (`project_id` set) if the agent needs a composition that is not already
+     a configured template (only allowed when the catalog does not contain a
+     suitable template; still persisted as a template record).
+8. Resolve resources:
+   - For `PROMPT_VIDEO` / `PROMPT_AUDIO` assignments, call SerpAPI with the
+     resource prompt; pick the first best result; download it to
      `data/projects/{projectId}/assets/`; update `tblTemplateResource.file_path`.
-   - For already configured file/URL resources, use the existing path (download
-     URL resources into the project assets folder if remote).
-5. Persist used edit templates to `tblProjectTemplate` (phase 2).
-6. Show the editing review screen to the user (template cards with resource
-   previews and effects).
-7. After approval, render the final video:
-   - Load the source video.
-   - Apply approved edit plan with MoviePy:
-     - Cuts/transforms and effects via the effects engine.
-     - Composite resources: background image (full screen), foreground image
-       (centered or positioned), text overlays (`TextClip`).
-     - Transitions (`CrossFadeIn/Out`, `SlideIn/Out`).
-     - Zoom and transparency/scroll effects.
-     - Audio: keep original audio if `keep_audio`; add background music
-       (`AudioFileClip`, loop if needed, volume, fades); add sound effects at
-       specific times; `CompositeAudioClip`.
-   - Write the final video to
-     `data/projects/{projectId}/exports/final_{timestamp}.mp4` using export
-     settings (fps, codec, bitrate, audio codec, size).
-   - Close all clips.
-8. Update `tblProject.source_file` to the final video, `step = 2`,
-   `status = 'EDIT_DONE'`.
-9. Clean temporary files (keep source, processed, assets, exports, transcripts).
+   - For URL-based resources, download them into the project assets folder.
+   - For uploaded file resources, use the existing path.
+9. Show the editing review screen.
+10. After approval, render the final video:
+    - Build the composition from the base source video.
+    - For each approved edit item, apply its template at the specified
+      timestamps:
+      - background image covering the full video
+      - foreground images/videos positioned and sized per the assignment
+      - text overlays (`TextClip`)
+      - transitions (`CrossFadeIn/Out`, `SlideIn/Out`)
+      - zoom and transparency/scroll effects
+    - Compose audio with `CompositeAudioClip`: original audio when
+      `keep_audio` is true, background music looped/volume/faded, sound
+      effects at their timestamps.
+    - Write the final video to
+      `data/projects/{projectId}/exports/final_{timestamp}.mp4` using export
+      settings.
+    - Close all clips.
+11. Update `tblProject.source_file` to the final video, `step = 2`,
+    `status = 'EDIT_DONE'`.
+12. Clean temporary render files (keep source, processed, assets, exports,
+    transcripts).
 
 Business rules:
-- Only templates of type 2 (editing) are used in this step.
-- SerpAPI is only called for resources whose type is `PROMPT_VIDEO`,
-  `PROMPT_AUDIO`, or image resources with a prompt and no file.
-- For SerpAPI results, always pick the first best result as documented.
-- Downloaded assets are saved both to disk (project `assets` folder) and to the
+- Only templates of type 2 (editing) are passed to the agent in this step.
+- The agent MUST select templates only from the provided catalog.
+- Every edit item MUST include a template reference, a timestamp range, and
+  its resource assignments.
+- SerpAPI is only called for `PROMPT_VIDEO`, `PROMPT_AUDIO`, or image
+  resources with a prompt and no file. Always pick the first best result.
+- Downloaded assets are saved to disk (project `assets` folder) and the
   database (`file_path`).
-- The user must approve/remove each proposed template/resource before rendering.
-- If `keep_audio` is false, the final video has no original audio track (use
-  `without_audio()`), but added music/sound effects are still allowed.
+- The user must approve or remove each item before rendering.
+- If `keep_audio` is false, the final video uses `without_audio()` for the
+  original track, but added music/sound effects are still allowed.
 
 Dependencies:
 - Steps 2 (agents), 4/5 (templates/resources/effects), 8 (pre-edited source).
 - LangChain, SerpAPI, MoviePy available.
 
+---
+
+### AI Suggestion Contract — Edit Plan JSON (Step 9)
+
+Every LangChain invocation in this step MUST return a single JSON object that
+conforms to the following schema. The backend saves the exact JSON to
+`data/projects/{projectId}/edit_plan.json` and also persists it relationally.
+
+```json
+{
+  "phase": "EDIT",
+  "projectId": 12,
+  "generatedAt": "2025-01-01T10:05:00Z",
+  "items": [
+    {
+      "order": 0,
+      "templateId": 21,
+      "templateName": "Meme Overlay",
+      "start": 6.0,
+      "end": 9.0,
+      "reason": "Funny moment; add a meme to increase engagement.",
+      "resourceAssignments": [
+        {
+          "resourceId": 41,
+          "type": "IMAGE",
+          "prompt": "happy cat meme",
+          "start": 6.0,
+          "end": 8.0,
+          "positionX": "center",
+          "positionY": "center",
+          "sizeX": 320,
+          "sizeY": 240
+        }
+      ],
+      "effects": [
+        { "effectName": "EFFECT_ZOOM", "parameters": ["1.0", "1.2", "3"] }
+      ]
+    },
+    {
+      "order": 1,
+      "templateId": 22,
+      "templateName": "Background Music",
+      "start": 0.0,
+      "end": 120.0,
+      "reason": "Add background music for the whole video.",
+      "resourceAssignments": [
+        {
+          "resourceId": 52,
+          "type": "AUDIO",
+          "prompt": "upbeat background music",
+          "start": 0.0,
+          "end": 120.0
+        }
+      ],
+      "effects": [
+        { "effectName": "EFFECT_VOLUME", "parameters": ["40"] },
+        { "effectName": "EFFECT_AUDIO_FADE_IN", "parameters": ["1"] },
+        { "effectName": "EFFECT_AUDIO_FADE_OUT", "parameters": ["3"] }
+      ]
+    }
+  ]
+}
+```
+
+Field rules:
+
+- `phase` — always `"EDIT"`.
+- `projectId` — the current project id.
+- `generatedAt` — ISO-8601 timestamp of generation.
+- `items` — ordered array of template applications. Each item:
+  - `order` — integer, chronological order starting at 0.
+  - `templateId` — MUST be the id of an existing type-2 template from the
+    catalog provided to the agent.
+  - `templateName` — the catalog name of that template.
+  - `start`, `end` — floats in seconds; `0 <= start < end <= videoDuration`.
+    If a template has `duration` set, `end` may be omitted and defaults to
+    `start + template.duration`; otherwise `end` is required.
+  - `reason` — short human-readable justification.
+  - `resourceAssignments` — resources this template application uses:
+    - `resourceId` — existing resource id from the catalog, when the template
+      already has that resource. Required for `IMAGE` / `VIDEO` / `AUDIO`
+      resources that already have a file.
+    - `type` — one of `IMAGE`, `VIDEO`, `AUDIO`, `PROMPT_VIDEO`,
+      `PROMPT_AUDIO`.
+    - `prompt` — required for `PROMPT_VIDEO` / `PROMPT_AUDIO`; the exact
+      search prompt to send to SerpAPI. May also be used to describe text
+      overlays or generated assets.
+    - `start`, `end` — when this resource is visible/audible inside the item
+      window.
+    - `positionX`, `positionY` — MoviePy-compatible position: pixel number,
+      `"center"`, `"left"`, `"right"`, `"top"`, `"bottom"`, or a
+      `(x, y)`-style value string.
+    - `sizeX`, `sizeY` — display size in pixels.
+  - `effects` — effects to apply to this template application:
+    - `effectName` — an existing effect from the Step 5 catalog (uppercase).
+    - `parameters` — array of 0-4 string values matching that effect's
+      parameter definition.
+
+Prompt construction rules (backend):
+- The system prompt is `tblAgent.prompt`.
+- The user message includes the section "TEMPLATE CATALOG" listing every
+  selected type-2 template with `id`, `name`, `prompt`, `duration`,
+  `transparency`, `sizeX`, `sizeY`, and nested `resources` / `effects`.
+- The instruction text MUST state:
+  - "Suggest template applications ONLY using templates from the provided
+    catalog."
+  - "For every selected template, return the exact timestamps where it
+    applies and its resource assignments."
+  - "Never invent template ids, resource ids, or effect names."
+  - "Return only the JSON object defined by the schema."
+
+Validation rules (backend, after parsing):
+- Unknown `templateId` → item rejected with a warning.
+- Unknown `resourceId` (for non-PROMPT types) → assignment rejected.
+- `PROMPT_VIDEO` / `PROMPT_AUDIO` without `prompt` → assignment rejected.
+- `start`/`end` outside the source duration → clamped.
+- `start >= end` → item rejected.
+- Unknown `effectName` or invalid `parameters` → effect ignored for that item.
+
 ### Database
 
 Populate/update:
-- `tblProjectTemplate` — edit templates used (phase 2) with `approved`/`removed`.
-- `tblTemplateResource` — update `file_path` for downloaded assets.
+- `tblProjectTemplate` — edit templates used (phase 2) with `approved` /
+  `removed`.
+- `tblTemplateResource` — update `file_path` for downloaded SerpAPI assets.
 - `tblTemplate` — may create project-scoped generated templates
-  (`project_id` set) when the AI proposes new compositions.
+  (`project_id` set) when required by the plan.
 - `tblJob` — jobs `EDIT_ANALYSIS` and `EDIT_RENDER`.
 - `tblProject` — `source_file`, `step = 2`, `status`, `updated_at`.
 
@@ -1604,74 +1883,92 @@ Required database operations:
 ### Backend
 
 Files and responsibilities:
+- `app/models/plan.py` — Pydantic schemas:
+  - `ResourceAssignment { resourceId: int | None, type:
+    Literal['IMAGE','VIDEO','AUDIO','PROMPT_VIDEO','PROMPT_AUDIO'],
+    prompt: str | None, start: float, end: float | None,
+    positionX: str | float | None, positionY: str | float | None,
+    sizeX: int | None, sizeY: int | None }`
+  - `EditItem { order: int, templateId: int, templateName: str,
+    start: float, end: float | None, reason: str,
+    resourceAssignments: list[ResourceAssignment],
+    effects: list[PlanEffect] }`
+  - `EditPlan { phase: Literal['EDIT'], projectId: int, generatedAt: str,
+    items: list[EditItem] }`
 - `app/services/serpapi_service.py`:
-  - `search_images(query) -> list[str]` — SerpAPI `google_images` engine
-    (`engine=google_images`), return image URLs.
-  - `search_videos(query) -> list[str]` — SerpAPI `google_videos` engine
-    (`engine=google_videos`), return video URLs.
-  - `search_audio(query) -> list[str]` — SerpAPI search for audio files
-    (query + audio file extensions), return first audio URL.
-  - `download(url, destination) -> path` — download with size/content-type
-    checks; save into the project assets folder.
-  - Uses `SERPAPI_API_KEY` env var.
+  - `search_images(query) -> list[str]` — SerpAPI `google_images` engine.
+  - `search_videos(query) -> list[str]` — SerpAPI `google_videos` engine.
+  - `search_audio(query) -> list[str]` — SerpAPI search for audio files.
+  - `download(url, destination) -> path` — download with content-type/size
+    checks into `data/projects/{projectId}/assets/`.
+  - Uses `SERPAPI_API_KEY`; raises `SERPAPI_ERROR` on failure.
+- `app/services/plan_service.py` (shared with Step 8):
+  - `build_template_catalog(project_id, phase=2)`.
+  - `render_edit_prompt(agent_prompt, project, segments, catalog)`.
+  - `invoke_edit_plan(...) -> EditPlan` — LangChain structured output:
+    - `model.with_structured_output(EditPlan)` or `JsonOutputParser`.
+    - Retry up to 2 times on parse failure.
+  - `validate_edit_plan(plan, project, catalog) -> EditPlan`.
+  - `save_plan_file(project_id, "edit_plan.json", plan_dict)`.
 - `app/services/agent_service.py` (LangChain orchestration):
-  - `build_editing_agent(agent_record, system_prompt, tools)` — LangChain
-    Runnable with optional SerpAPI tool wrappers.
-  - `parse_edit_plan(output) -> EditPlan` using a Pydantic output parser.
-- `app/services/analysis_service.py` — add `analyze_edit(project, agent, templates)`.
+  - Builds the LangChain runnable with the agent system prompt and optional
+    SerpAPI tool wrappers (tools are only used by the agent during analysis,
+    never as a replacement for the JSON output).
 - `app/services/moviepy_service.py`:
-  - `build_composition(project, approved_plan) -> CompositeVideoClip`:
-    - Create base video clip from the source.
-    - Apply templates/resources: background image (`ImageClip` resized to
-      full screen), foreground images (`ImageClip` with `with_position`),
-      text overlays (`TextClip` with font size/color/position).
-    - Apply resource effects and template effects via `apply_effect`.
-    - Apply transitions between segments.
-    - Compose audio with `CompositeAudioClip`.
+  - `build_composition(project, approved_items) -> CompositeVideoClip`:
+    - Base video from the current source.
+    - Apply each approved item at its timestamps:
+      - background image full screen (`ImageClip` resized)
+      - foreground image/video (`with_position`, `resized`)
+      - text overlays (`TextClip`)
+    - Apply item effects and template/resource effects via `apply_effect`.
+    - Compose audio with `CompositeAudioClip` (original audio, music, SFX).
   - `render_final(project, composition, output_path)`:
-    - `write_videofile` with project export settings.
-    - Update job progress.
-    - Close clips in `finally`.
+    - `write_videofile` with export settings.
+    - Update job progress; close clips in `finally`.
 - `app/services/editing_service.py`:
-  - `execute_editing(project_id, approved_template_ids)` orchestrates resource
-    resolution, composition, and rendering; updates project step/status.
-- `app/services/job_service.py` — reused from Step 8.
+  - `execute_editing(project_id, approved_item_ids)` — resolves resources,
+    builds composition, renders, updates project step/status.
+- `app/services/job_service.py` — reused.
 - `app/routers/process.py` — add:
   - `POST /api/projects/{projectId}/edit/start` → `EDIT_ANALYSIS` job.
   - `GET /api/projects/{projectId}/edit/status` → job status.
-  - `GET /api/projects/{projectId}/edit/result` → proposed edit templates with
+  - `GET /api/projects/{projectId}/edit/result` → proposed items with
     resources/effects for review.
+  - `GET /api/projects/{projectId}/edit/plan` → saved `edit_plan.json`.
   - `POST /api/projects/{projectId}/edit/review` body
     `{ items: [{ projectTemplateId, approved, removed }] }` → save review.
   - `POST /api/projects/{projectId}/edit/apply` → `EDIT_RENDER` job.
 
 Error handling:
-- SerpAPI failure or no results → record warning in job message; continue with
-  the remaining resources.
-- Download failure → mark that resource as failed in the review payload.
-- LLM failure → retry once; then job ERROR.
-- MoviePy render failure → job ERROR; keep source intact.
+- SerpAPI failure or no results → warning in job message; continue with
+  remaining resources.
+- Download failure → mark that assignment failed in the review payload.
+- LLM or JSON parse failure → retry twice; then job `ERROR`.
+- MoviePy render failure → job `ERROR`; keep source intact.
 - Missing pre-edited source → 400 `PRE_EDIT_REQUIRED`.
 
 ### Frontend
 
 Files and responsibilities:
-- `core/models/edit-plan.ts` — proposed edit item interface.
+- `core/models/edit-plan.ts` — `EditPlan`, `EditItem`, `ResourceAssignment`.
 - `core/services/process.service.ts` — add `startEdit()`, `getEditStatus()`,
-  `getEditResult()`, `reviewEdit()`, `applyEdit()`.
+  `getEditResult()`, `getEditPlan()`, `reviewEdit()`, `applyEdit()`.
 - `features/creating/edit/edit-process.component.ts`:
   - "Start Editing" button.
-  - Progress indicator with phases: "Analyzing content", "Searching media
-    assets", "Preparing edit plan".
+  - Progress phases: "Analyzing content", "Searching media assets",
+    "Preparing edit plan".
   - Review screen:
-    - Cards per proposed template/resource.
-    - Resource preview: Video.js for videos, `<img>` for images, HTML5 audio for
-      audio; text overlay details shown as text.
-    - Effects applied to each resource/template shown as chips.
-    - Approve / Remove toggle per card.
-  - "Apply Approved Edits" button → render progress ("Rendering final video",
-    percentage from job).
-  - On success: success snackbar and "Next" → Job Done.
+    - Card per proposed item showing:
+      - template name and type badge
+      - timecode range (`start - end`)
+      - the item `reason`
+      - resource previews: Video.js for videos, `<img>` for images,
+        HTML5 audio for audio; text overlays shown as text
+      - effect chips
+    - Approve / Remove toggle per item.
+  - "Apply Approved Edits" button → render progress percentage.
+  - On success: snackbar and "Next" → Job Done.
   - Error handling with retry.
 - Update `ViewWorkComponent`:
   - Render `EditProcessComponent` for the editing stage.
@@ -1680,6 +1977,7 @@ Files and responsibilities:
 ### Completion Status
 
 STATUS: NOT DONE
+```
 
 ---
 
