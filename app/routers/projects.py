@@ -81,11 +81,6 @@ def save_settings(project_id: int, payload: ProjectSettingsUpdate, conn=Depends(
     data = payload.model_dump(exclude_unset=True)
     fields: dict = {}
 
-    if data.get("cut_duration") is not None:
-        if data["cut_duration"] <= 0:
-            raise ApiError(400, "VALIDATION_ERROR", "cutDuration must be a positive integer.")
-        fields["cut_duration"] = data["cut_duration"]
-
     if data.get("export_fps") is not None:
         if not (1 <= data["export_fps"] <= 60):
             raise ApiError(400, "VALIDATION_ERROR", "exportFps must be between 1 and 60.")
@@ -104,9 +99,8 @@ def save_settings(project_id: int, payload: ProjectSettingsUpdate, conn=Depends(
     if data.get("keep_audio") is not None:
         fields["keep_audio"] = 1 if data["keep_audio"] else 0
 
-    for key in ("video_prompt", "audio_prompt", "export_bitrate"):
-        if data.get(key) is not None:
-            fields[key] = data[key] or None
+    if data.get("export_bitrate") is not None:
+        fields["export_bitrate"] = data["export_bitrate"] or None
 
     for key in ("export_codec", "export_audio_codec"):
         if data.get(key):

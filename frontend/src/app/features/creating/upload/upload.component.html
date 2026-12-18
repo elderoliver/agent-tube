@@ -59,10 +59,6 @@
         <span class="label">FPS</span>
         <span>{{ project.fps }}</span>
       </div>
-      <div class="meta-item">
-        <span class="label">Audio</span>
-        <span>{{ project.hasAudio ? 'Yes' : 'No' }}</span>
-      </div>
     </div>
     <img *ngIf="project.posterPath" class="poster" [src]="posterUrl" alt="Video poster" />
   </div>

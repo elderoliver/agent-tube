@@ -33,9 +33,6 @@ class ProjectRead(_BaseProject):
     status: str = "CREATED"
     agent_id: Optional[int] = None
     group_template_id: Optional[int] = None
-    video_prompt: Optional[str] = None
-    audio_prompt: Optional[str] = None
-    cut_duration: int = 6
     output_width: Optional[int] = None
     output_height: Optional[int] = None
     keep_audio: int = 1
@@ -47,7 +44,6 @@ class ProjectRead(_BaseProject):
     width: Optional[int] = None
     height: Optional[int] = None
     fps: Optional[float] = None
-    has_audio: int = 0
     created_at: str
     updated_at: str
 

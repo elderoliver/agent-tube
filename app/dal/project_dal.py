@@ -17,9 +17,6 @@ _UPDATABLE_COLUMNS = [
     "status",
     "agent_id",
     "group_template_id",
-    "video_prompt",
-    "audio_prompt",
-    "cut_duration",
     "output_width",
     "output_height",
     "keep_audio",
@@ -31,7 +28,6 @@ _UPDATABLE_COLUMNS = [
     "width",
     "height",
     "fps",
-    "has_audio",
 ]
 
 

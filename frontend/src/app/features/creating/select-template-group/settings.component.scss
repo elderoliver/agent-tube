@@ -34,22 +34,6 @@
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 
-.full-width {
-  width: 100%;
-  display: block;
-  margin-bottom: 8px;
-}
-
-.cut-duration {
-  width: 220px;
-  display: block;
-  margin-top: 8px;
-}
-
-.processing-row {
-  margin-bottom: 8px;
-}
-
 .error-text {
   color: #ff1744;
   margin: 8px 0;

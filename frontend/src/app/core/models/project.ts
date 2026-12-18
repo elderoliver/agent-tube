@@ -12,9 +12,6 @@ export interface Project {
   posterPath?: string | null;
   agentId?: number | null;
   groupTemplateId?: number | null;
-  videoPrompt?: string | null;
-  audioPrompt?: string | null;
-  cutDuration?: number;
   outputWidth?: number | null;
   outputHeight?: number | null;
   keepAudio?: number;
@@ -26,7 +23,6 @@ export interface Project {
   width?: number | null;
   height?: number | null;
   fps?: number | null;
-  hasAudio?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -53,9 +49,6 @@ export interface ProjectTemplate extends Template {
 
 /** Process settings payload sent to `PUT /projects/{id}/settings`. */
 export interface ProjectSettings {
-  videoPrompt?: string | null;
-  audioPrompt?: string | null;
-  cutDuration?: number;
   outputWidth?: number | null;
   outputHeight?: number | null;
   keepAudio?: boolean;

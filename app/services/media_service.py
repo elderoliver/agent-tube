@@ -18,7 +18,7 @@ def _open_clip(path: str | Path):
 
 
 def extract_metadata(path: str | Path) -> dict:
-    """Open ``path`` and return ``{duration, width, height, fps, has_audio}``."""
+    """Open ``path`` and return ``{duration, width, height, fps}``."""
     clip = None
     try:
         clip = _open_clip(path)
@@ -28,7 +28,6 @@ def extract_metadata(path: str | Path) -> dict:
             "width": int(width),
             "height": int(height),
             "fps": float(clip.fps),
-            "has_audio": 1 if clip.audio is not None else 0,
         }
     finally:
         if clip is not None:

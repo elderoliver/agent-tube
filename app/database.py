@@ -302,6 +302,14 @@ CREATE TABLE IF NOT EXISTS tblProjectTemplate (
 CREATE INDEX IF NOT EXISTS idx_project_template_project ON tblProjectTemplate (project_id);
 """
 
+_MIGRATION_007 = """
+-- Remove deprecated process-setting and upload-metadata columns from tblProject.
+ALTER TABLE tblProject DROP COLUMN video_prompt;
+ALTER TABLE tblProject DROP COLUMN audio_prompt;
+ALTER TABLE tblProject DROP COLUMN cut_duration;
+ALTER TABLE tblProject DROP COLUMN has_audio;
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -309,6 +317,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (4, _MIGRATION_004),
     (5, _MIGRATION_005),
     (6, _MIGRATION_006),
+    (7, _MIGRATION_007),
 ]
 
 

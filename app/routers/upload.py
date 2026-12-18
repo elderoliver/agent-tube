@@ -98,7 +98,6 @@ def upload_video(project_id: int, file: UploadFile = File(...), conn=Depends(get
         "width": meta["width"],
         "height": meta["height"],
         "fps": meta["fps"],
-        "has_audio": meta["has_audio"],
         "status": "UPLOADED",
     }
     row = project_dal.update(conn, project_id, fields)

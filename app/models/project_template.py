@@ -12,9 +12,6 @@ class _BaseProjectTemplate(BaseModel):
 
 
 class ProjectSettingsUpdate(_BaseProjectTemplate):
-    video_prompt: Optional[str] = None
-    audio_prompt: Optional[str] = None
-    cut_duration: Optional[int] = None
     output_width: Optional[int] = None
     output_height: Optional[int] = None
     keep_audio: Optional[bool] = None

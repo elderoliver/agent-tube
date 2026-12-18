@@ -192,9 +192,6 @@ Stores one row per project/job.
 | status               | TEXT    | NOT NULL DEFAULT 'CREATED'                            |
 | agent_id             | INTEGER | NULL; FK → tblAgent(id) ON DELETE SET NULL            |
 | group_template_id    | INTEGER | NULL; FK → tblGroupTemplate(id) ON DELETE SET NULL    |
-| video_prompt         | TEXT    | NULL; AI prompt for video analysis                    |
-| audio_prompt         | TEXT    | NULL; AI prompt for audio analysis                    |
-| cut_duration         | INTEGER | NOT NULL DEFAULT 6; target max segment duration (seconds) |
 | output_width         | INTEGER | NULL; final output width in pixels                    |
 | output_height        | INTEGER | NULL; final output height in pixels                   |
 | keep_audio           | INTEGER | NOT NULL DEFAULT 1; 0/1 boolean                       |
@@ -206,7 +203,6 @@ Stores one row per project/job.
 | width                | INTEGER | NULL; source video width                              |
 | height               | INTEGER | NULL; source video height                             |
 | fps                  | REAL    | NULL; source video fps                                |
-| has_audio            | INTEGER | NOT NULL DEFAULT 0                                    |
 | created_at           | TEXT    | NOT NULL                                              |
 | updated_at           | TEXT    | NOT NULL                                              |
 
@@ -1142,7 +1138,7 @@ Business rules:
   and the stored file is deleted.
 - Uploading a new file replaces the previous source file.
 - After a successful upload, project status becomes `UPLOADED`; `step` remains 0.
-- Metadata extracted: duration (seconds), width, height, fps, has_audio, file
+- Metadata extracted: duration (seconds), width, height, fps, file
   size, original file name, poster path.
 
 Dependencies:
@@ -1157,7 +1153,7 @@ No new tables. Populate existing `tblProject` columns:
 - `original_file_name` → original uploaded file name.
 - `file_size` → bytes.
 - `poster_path` → path to generated poster image.
-- `duration`, `width`, `height`, `fps`, `has_audio` → extracted metadata.
+- `duration`, `width`, `height`, `fps` → extracted metadata.
 - `status` → `UPLOADED`.
 - `updated_at` → current timestamp.
 
@@ -1187,7 +1183,7 @@ Files and responsibilities:
     preview use).
 - `app/services/media_service.py`:
   - `extract_metadata(path) -> dict` — opens `VideoFileClip` inside a `with`
-    block; returns `{ duration, width, height, fps, has_audio }`.
+    block; returns `{ duration, width, height, fps }`.
   - `generate_poster(path, project_id) -> str` — saves a frame and returns the
     poster path.
   - Always close clips in a `finally` block.
@@ -1240,8 +1236,7 @@ Purpose:
 - The user selects a template group for the uploaded video.
 - The user reviews the templates contained in the group and chooses which ones
   to include.
-- The user configures process settings: export options, video prompt, audio
-  prompt, cut duration, output size, and keep-audio preference.
+- The user configures process settings: export options and output size.
 - Saving the configuration assigns the group and selected templates to the
   project, and prepares the project for the Pre-Editing Process.
 
@@ -1254,12 +1249,10 @@ Business rules:
 - Selected templates are stored in `tblProjectTemplate` with `phase` copied from
   the template type (1 or 2) and `approved = 0`, `removed = 0`.
 - Process settings:
-  - `cutDuration` (seconds) positive integer, default 6.
   - `outputWidth` / `outputHeight` positive integers (optional).
   - `keepAudio` boolean, default true.
   - `exportFps` (1..60, default 24), `exportCodec` (default `libx264`),
     `exportAudioCodec` (default `aac`), `exportBitrate` optional.
-  - `videoPrompt` and `audioPrompt` optional text.
 - After saving, project status becomes `SETTINGS_SAVED`.
 
 Dependencies:
@@ -1269,9 +1262,9 @@ Dependencies:
 ### Database
 
 Populate/update `tblProject` columns:
-- `group_template_id`, `video_prompt`, `audio_prompt`, `cut_duration`,
-  `output_width`, `output_height`, `keep_audio`, `export_fps`, `export_codec`,
-  `export_audio_codec`, `export_bitrate`, `status`, `updated_at`.
+- `group_template_id`, `output_width`, `output_height`, `keep_audio`,
+  `export_fps`, `export_codec`, `export_audio_codec`, `export_bitrate`, `status`,
+  `updated_at`.
 
 Create `tblProjectTemplate` exactly as defined in section 5.9.
 
@@ -1286,7 +1279,7 @@ Required database operations:
 
 Files and responsibilities:
 - `app/models/project_template.py` — Pydantic schemas:
-  - `ProjectSettingsUpdate { videoPrompt?, audioPrompt?, cutDuration?, outputWidth?, outputHeight?, keepAudio?, exportFps?, exportCodec?, exportAudioCodec?, exportBitrate? }`
+  - `ProjectSettingsUpdate { outputWidth?, outputHeight?, keepAudio?, exportFps?, exportCodec?, exportAudioCodec?, exportBitrate? }`
   - `GroupSelectionCreate { groupId: int, templateIds: list[int] }`
   - `ProjectTemplateRead { id, projectId, templateId, phase, approved, removed, sortOrder }`
 - `app/dal/project_template_dal.py` — replace selection, list by project, update
@@ -1304,7 +1297,6 @@ Files and responsibilities:
     resources/effects for review.
 
 Validation rules:
-- `cutDuration` positive integer.
 - `exportFps` 1..60.
 - `outputWidth`/`outputHeight` positive integers when provided.
 - `keepAudio` boolean.
@@ -1335,10 +1327,6 @@ Files and responsibilities:
   (`settings-component`, "3. Process Settings"):
   - Export options section: FPS, codec, audio codec, bitrate.
   - Output size: width, height.
-  - Keep audio toggle.
-  - Cut video duration input (default 6 seconds).
-  - Video prompt textarea.
-  - Audio prompt textarea.
   - Save & Continue button → saves settings then assigns group+selection
     (`PUT /api/projects/{id}/settings` then `POST /api/projects/{id}/group`),
     then navigates to the Pre-Editing Process step.
@@ -1394,7 +1382,7 @@ Workflow (backend):
    - system prompt = `tblAgent.prompt` + global instructions (see
      "AI Suggestion Contract" below)
    - user payload = video metadata, sentence segments with timestamps,
-     silence intervals, project settings (`cut_duration`, `keep_audio`), and
+     silence intervals, project settings (`keep_audio`), and
      the **complete template catalog for this phase**
 7. Invoke the agent and parse the response as the structured
    **Pre-Edit Plan JSON** (schema below).

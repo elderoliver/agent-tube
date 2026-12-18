@@ -4,7 +4,6 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Project } from '../../../core/models/project';
 import { ProjectService } from '../../../core/services/project.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -18,7 +17,6 @@ import { GroupSelection } from './select-template-group.component';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSlideToggleModule,
   ],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss'],
@@ -45,10 +43,6 @@ export class SettingsComponent implements OnInit {
       exportBitrate: [''],
       outputWidth: ['', [Validators.min(1)]],
       outputHeight: ['', [Validators.min(1)]],
-      keepAudio: [true],
-      cutDuration: [6, [Validators.min(1)]],
-      videoPrompt: [''],
-      audioPrompt: [''],
     });
   }
 
@@ -61,10 +55,6 @@ export class SettingsComponent implements OnInit {
         exportBitrate: this.project.exportBitrate ?? '',
         outputWidth: this.project.outputWidth ?? '',
         outputHeight: this.project.outputHeight ?? '',
-        keepAudio: (this.project.keepAudio ?? 1) !== 0,
-        cutDuration: this.project.cutDuration ?? 6,
-        videoPrompt: this.project.videoPrompt ?? '',
-        audioPrompt: this.project.audioPrompt ?? '',
       });
     }
   }
@@ -83,15 +73,10 @@ export class SettingsComponent implements OnInit {
     }
 
     const v = this.form.value;
-    const cutDuration = this.toInt(v.cutDuration);
     const exportFps = this.toInt(v.exportFps);
     const outputWidth = this.optionalInt(v.outputWidth);
     const outputHeight = this.optionalInt(v.outputHeight);
 
-    if (cutDuration == null || cutDuration <= 0) {
-      this.error = 'Cut duration must be a positive integer.';
-      return;
-    }
     if (exportFps == null || exportFps < 1 || exportFps > 60) {
       this.error = 'FPS must be an integer between 1 and 60.';
       return;
@@ -106,16 +91,12 @@ export class SettingsComponent implements OnInit {
     }
 
     const settings = {
-      cutDuration,
       exportFps,
       exportCodec: (v.exportCodec || '').trim() || 'libx264',
       exportAudioCodec: (v.exportAudioCodec || '').trim() || 'aac',
       exportBitrate: (v.exportBitrate || '').trim() || null,
       outputWidth,
       outputHeight,
-      keepAudio: !!v.keepAudio,
-      videoPrompt: (v.videoPrompt || '').trim() || null,
-      audioPrompt: (v.audioPrompt || '').trim() || null,
     };
 
     this.saving = true;
