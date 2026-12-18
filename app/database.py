@@ -349,10 +349,18 @@ def connect() -> sqlite3.Connection:
     """Open a SQLite connection with foreign keys enabled.
 
     Background workers open their own connection through this helper.
+
+    ``check_same_thread=False`` is required because FastAPI runs sync
+    dependencies and sync endpoints in anyio's worker thread pool, which may
+    hand the same request different threads: the connection opened by
+    ``get_db`` can be used by the endpoint and closed by the dependency's
+    ``__exit__`` on other threads than the one that created it. Each
+    connection is still used sequentially by a single request/worker, so
+    cross-thread access is safe.
     """
     ensure_dirs()
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DATABASE_PATH, timeout=10)
+    conn = sqlite3.connect(DATABASE_PATH, timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn

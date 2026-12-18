@@ -40,11 +40,31 @@
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>System prompt</mat-label>
-      <textarea matInput formControlName="prompt" rows="4" placeholder="Optional system prompt"></textarea>
+      <textarea
+        matInput
+        formControlName="prompt"
+        rows="12"
+        placeholder="System prompt (all required variables must be present)"
+      ></textarea>
       <mat-error *ngIf="form.get('prompt')?.hasError('maxlength')">
         Max 10000 characters.
       </mat-error>
     </mat-form-field>
+
+    <div class="prompt-hint">
+      <span class="prompt-hint-label">Required variables:</span>
+      <code *ngFor="let variable of requiredVariables">{{ formatVariable(variable) }}</code>
+      <button
+        mat-button
+        type="button"
+        class="template-button"
+        *ngIf="standardPrompt && form.value.prompt !== standardPrompt"
+        (click)="useStandardPrompt()"
+      >
+        Use standard template
+      </button>
+    </div>
+    <div class="error-text" *ngIf="promptError">{{ promptError }}</div>
 
     <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
   </form>

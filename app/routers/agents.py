@@ -7,6 +7,7 @@ from app.dal import agent_dal
 from app.database import get_db
 from app.errors import ApiError
 from app.models.agent import AgentCreate, AgentRead, AgentUpdate
+from app.services import llm_service
 from app.utils import utc_now_iso
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
@@ -34,6 +35,8 @@ def _validate(name: str, api_vendor: str, model: str, prompt: str) -> dict:
         raise ApiError(400, "VALIDATION_ERROR", "Model must be at most 100 characters.")
     if len(prompt or "") > 10000:
         raise ApiError(400, "VALIDATION_ERROR", "Prompt must be at most 10000 characters.")
+    # The prompt is only usable when every standard variable placeholder exists.
+    llm_service.validate_agent_prompt(prompt or "")
     return {"name": name, "api_vendor": api_vendor, "model": model, "prompt": prompt or ""}
 
 

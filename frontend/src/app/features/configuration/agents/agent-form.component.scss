@@ -15,6 +15,28 @@
   margin: 8px 0;
 }
 
+.prompt-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -8px 0 4px;
+  color: #a7acbd;
+  font-size: 12px;
+}
+
+.prompt-hint code {
+  background: rgba(98, 105, 125, 0.2);
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: #00d9ff;
+  font-family: 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+}
+
+.template-button {
+  margin-left: auto;
+}
+
 mat-dialog-content {
   min-width: 320px;
 }

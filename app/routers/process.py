@@ -10,7 +10,7 @@ from app.dal import project_dal
 from app.database import get_db
 from app.errors import ApiError
 from app.models.job import JobRead
-from app.services import job_service, transcription_service
+from app.services import job_service, pre_edit_service, transcription_service
 
 router = APIRouter(prefix="/api/projects", tags=["process"])
 
@@ -42,15 +42,16 @@ def start_pre_edit(
     mode: str = PRE_EDIT_TRANSCRIPTION_MODE,
     conn: sqlite3.Connection = Depends(get_db),
 ) -> dict:
-    """Start the Whisper transcription for a project's pre-editing stage.
+    """Start the pre-editing analysis (Whisper transcription + AI suggestions).
 
     ``mode`` selects the timestamp granularity (``word`` by default for
     pre-editing, or ``sentence``).
 
     Idempotent: returns the active job when one is already running, and the
-    completed job when a transcript with the requested mode already exists.
-    Otherwise a new ``PRE_EDIT_ANALYSIS`` job is created and executed in the
-    background.
+    completed job when both the transcript (with the requested mode) and the
+    AI suggestion already exist. When the transcript exists but the AI
+    suggestion is missing, only the suggestion is generated. Otherwise a new
+    ``PRE_EDIT_ANALYSIS`` job is created and executed in the background.
     """
     try:
         transcription_mode = transcription_service.normalize_mode(mode)
@@ -84,15 +85,31 @@ def start_pre_edit(
 
     existing = transcription_service.read_transcript(project_id)
     if existing is not None and existing.mode == transcription_mode:
-        if latest is not None and latest["status"] == "SUCCESS":
-            job = latest
-        else:
-            job = job_service.create_completed_job(
-                conn,
+        suggestion = pre_edit_service.read_suggestion(project_id, existing)
+        if suggestion is not None:
+            if latest is not None and latest["status"] == "SUCCESS":
+                job = latest
+            else:
+                job = job_service.create_completed_job(
+                    conn,
+                    project_id,
+                    ANALYSIS_JOB_TYPE,
+                    "Transcription and AI suggestions already available.",
+                )
+            return {"data": {"jobId": job["id"], "status": job["status"]}}
+
+        # The transcript is already available; only the AI suggestion is missing.
+        job = job_service.create_job(conn, project_id, ANALYSIS_JOB_TYPE)
+        # Commit before the worker thread starts so it always finds the job row.
+        conn.commit()
+        job_service.run_in_background(
+            job["id"],
+            lambda worker_conn, job_id: pre_edit_service.run_suggestion_job(
+                worker_conn,
+                job_id,
                 project_id,
-                ANALYSIS_JOB_TYPE,
-                "Transcription already available.",
-            )
+            ),
+        )
         return {"data": {"jobId": job["id"], "status": job["status"]}}
 
     job = job_service.create_job(conn, project_id, ANALYSIS_JOB_TYPE)
@@ -100,7 +117,7 @@ def start_pre_edit(
     conn.commit()
     job_service.run_in_background(
         job["id"],
-        lambda worker_conn, job_id: transcription_service.run_transcription_job(
+        lambda worker_conn, job_id: pre_edit_service.run_pre_edit_job(
             worker_conn,
             job_id,
             project_id,
@@ -130,3 +147,11 @@ def get_pre_edit_transcript(project_id: int, conn: sqlite3.Connection = Depends(
     transcript = transcription_service.read_transcript(project_id)
     data = transcript.model_dump(by_alias=True) if transcript is not None else None
     return {"data": data}
+
+
+@router.get("/{project_id}/pre-edit/suggestion")
+def get_pre_edit_suggestion(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Return the saved AI suggestion for the current transcript, or ``null``."""
+    _project_or_404(conn, project_id)
+    suggestion = pre_edit_service.read_suggestion(project_id)
+    return {"data": suggestion}

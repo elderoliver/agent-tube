@@ -7,12 +7,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Agent, ProviderOption } from '../../../core/models/agent';
+import { AGENT_PROMPT_VARIABLES, Agent, ProviderOption } from '../../../core/models/agent';
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
 export interface AgentFormData {
   agent: Agent | null;
+  /** Standard prompt template offered when creating a new agent. */
+  standardPrompt?: string;
+  /** Variables the prompt must include (defaults to ``AGENT_PROMPT_VARIABLES``). */
+  requiredVariables?: string[];
 }
 
 const CUSTOM_MODEL = '__custom__';
@@ -40,6 +44,8 @@ export class AgentFormComponent implements OnInit {
   serverError: string | null = null;
   useCustomModel = false;
   readonly customModelSentinel = CUSTOM_MODEL;
+  readonly requiredVariables: string[];
+  promptSubmitted = false;
 
   constructor(
     private fb: FormBuilder,
@@ -48,6 +54,7 @@ export class AgentFormComponent implements OnInit {
     private notifications: NotificationService,
     @Inject(MAT_DIALOG_DATA) public data: AgentFormData,
   ) {
+    this.requiredVariables = this.data?.requiredVariables ?? [...AGENT_PROMPT_VARIABLES];
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
       apiVendor: ['openai', Validators.required],
@@ -55,10 +62,49 @@ export class AgentFormComponent implements OnInit {
       customModel: [''],
       prompt: ['', Validators.maxLength(10000)],
     });
+    if (!this.data?.agent && this.data?.standardPrompt) {
+      this.form.patchValue({ prompt: this.data.standardPrompt });
+    }
   }
 
   get isEdit(): boolean {
     return !!this.data?.agent;
+  }
+
+  get standardPrompt(): string | null {
+    return this.data?.standardPrompt ?? null;
+  }
+
+  /** Required prompt placeholders missing from the current prompt text. */
+  get missingPromptVariables(): string[] {
+    const prompt = (this.form.value.prompt as string) || '';
+    return this.requiredVariables
+      .filter((name) => !prompt.includes(this.formatVariable(name)))
+      .map((name) => this.formatVariable(name));
+  }
+
+  /** Shows the missing-variable error once the prompt was touched or save was attempted. */
+  get promptError(): string | null {
+    if (!this.promptSubmitted && !this.form.get('prompt')?.touched) {
+      return null;
+    }
+    const missing = this.missingPromptVariables;
+    if (missing.length === 0) {
+      return null;
+    }
+    return `Prompt must include all required variables: ${missing.join(', ')}.`;
+  }
+
+  formatVariable(name: string): string {
+    return `{${name}}`;
+  }
+
+  useStandardPrompt(): void {
+    if (!this.standardPrompt) {
+      return;
+    }
+    this.form.patchValue({ prompt: this.standardPrompt });
+    this.form.get('prompt')?.markAsTouched();
   }
 
   ngOnInit(): void {
@@ -116,12 +162,17 @@ export class AgentFormComponent implements OnInit {
   save(): void {
     this.form.markAllAsTouched();
     this.serverError = null;
+    this.promptSubmitted = true;
     if (this.form.get('name')?.invalid) {
       return;
     }
     const model = this.effectiveModel;
     if (!model) {
       this.serverError = 'Model is required.';
+      return;
+    }
+    // The prompt can only be saved when every required variable is present.
+    if (this.missingPromptVariables.length > 0 || this.form.get('prompt')?.invalid) {
       return;
     }
     const payload = {

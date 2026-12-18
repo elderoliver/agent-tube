@@ -5,7 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
+import { PreEditSuggestion } from '../../../core/models/suggestion';
 import { Transcript, TranscriptSegment, TranscriptWord } from '../../../core/models/transcript';
+import { providerLabel } from '../../../core/models/agent';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProcessService } from '../../../core/services/process.service';
 
@@ -22,6 +24,9 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   job: PreEditJobStatus | null = null;
   transcript: Transcript | null = null;
+  /** Answer of the saved AI agent for the current transcript. */
+  suggestion: PreEditSuggestion | null = null;
+  suggestionError: string | null = null;
   /** Flattened word-level lines used when the transcript mode is `word`. */
   wordLines: TranscriptWord[] = [];
   starting = false;
@@ -54,7 +59,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   get statusMessage(): string {
     if (this.starting) {
-      return 'Starting transcription...';
+      return 'Starting pre-editing...';
     }
     return this.job?.message || 'Transcribing audio...';
   }
@@ -82,6 +87,8 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.error = null;
     this.job = null;
     this.transcript = null;
+    this.suggestion = null;
+    this.suggestionError = null;
     this.wordLines = [];
     this.processService.startPreEdit(this.project.id).subscribe({
       next: () => {
@@ -120,9 +127,17 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         if (job.status === 'SUCCESS') {
           this.stopPolling();
           this.loadTranscript();
+          this.loadSuggestion();
         } else if (job.status === 'ERROR') {
           this.stopPolling();
-          this.fail(job.error || 'Transcription failed.');
+          this.fail(job.error || 'Pre-editing analysis failed.');
+          if (!this.transcript) {
+            this.loadTranscript();
+          }
+          this.loadSuggestion();
+        } else if ((job.message || '').startsWith('Generating suggestions') && !this.transcript) {
+          // The transcription is already saved while the agent answer is pending.
+          this.loadTranscript();
         }
       },
       error: (err) => {
@@ -146,7 +161,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         }
         this.transcript = transcript;
         this.wordLines = this.buildWordLines(transcript);
-        if (!transcript) {
+        if (!transcript && !this.error) {
           this.fail('Transcription finished but no transcript file was found.');
         }
       },
@@ -157,6 +172,31 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         this.fail(err.message);
       },
     });
+  }
+
+  private loadSuggestion(): void {
+    if (!this.project) {
+      return;
+    }
+    this.processService.getSuggestion(this.project.id).subscribe({
+      next: (suggestion) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.suggestion = suggestion;
+        this.suggestionError = null;
+      },
+      error: (err) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.suggestionError = err.message;
+      },
+    });
+  }
+
+  providerLabel(vendor: string): string {
+    return providerLabel(vendor);
   }
 
   /**

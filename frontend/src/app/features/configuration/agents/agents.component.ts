@@ -7,11 +7,33 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Agent, providerLabel } from '../../../core/models/agent';
+import { AGENT_PROMPT_VARIABLES, Agent, providerLabel } from '../../../core/models/agent';
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
-import { AgentFormComponent } from './agent-form.component';
+import { AgentFormComponent, AgentFormData } from './agent-form.component';
+
+/** Standard video-editing prompt offered when creating a new agent. */
+export const STANDARD_AGENT_PROMPT_TEMPLATE = `You are an expert video editor.
+
+Basic Information about this video:
+
+Language: {language_name}
+File Name: {file_name}
+Duration: {duration}
+Output size: {output_size}
+
+
+Now you receive a video transcription below:
+
+{video_transcription}
+
+Your function is to suggest tips based on the options below:
+
+{templates}
+
+
+You need to suggest this kind of template `;
 
 @Component({
   selector: 'agents-component',
@@ -63,10 +85,26 @@ export class AgentsComponent implements OnInit {
     return providerLabel(vendor);
   }
 
+  /** Returns the required prompt placeholders missing from ``prompt``. */
+  missingPromptVariables(prompt: string): string[] {
+    const text = prompt || '';
+    return AGENT_PROMPT_VARIABLES.filter((name) => !text.includes(`{${name}}`)).map(
+      (name) => `{${name}}`,
+    );
+  }
+
+  private formData(agent: Agent | null): AgentFormData {
+    return {
+      agent,
+      standardPrompt: STANDARD_AGENT_PROMPT_TEMPLATE,
+      requiredVariables: [...AGENT_PROMPT_VARIABLES],
+    };
+  }
+
   openCreate(): void {
     const ref = this.dialog.open(AgentFormComponent, {
       width: '480px',
-      data: { agent: null },
+      data: this.formData(null),
     });
     ref.afterClosed().subscribe((result) => {
       if (result) {
@@ -78,7 +116,7 @@ export class AgentsComponent implements OnInit {
   openEdit(agent: Agent): void {
     const ref = this.dialog.open(AgentFormComponent, {
       width: '480px',
-      data: { agent },
+      data: this.formData(agent),
     });
     ref.afterClosed().subscribe((result) => {
       if (result) {

@@ -2,7 +2,7 @@
   <p class="hint">
     AgentTube transcribes the audio of
     <strong>{{ project?.name || 'your video' }}</strong>
-    with Whisper and saves the timestamped transcript in the project folder.
+    with Whisper, then asks the saved AI agent for editing suggestions based on the transcript.
   </p>
 
   <div class="progress-card" *ngIf="running || starting">
@@ -13,14 +13,15 @@
     </div>
     <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
     <p class="progress-meta">
-      The transcription runs in the background. Keep this page open to follow the progress.
+      The transcription and AI analysis run in the background. Keep this page open to follow
+      the progress.
     </p>
   </div>
 
   <div class="error-card" *ngIf="error && !running && !starting">
     <p class="error-text">{{ error }}</p>
     <button mat-stroked-button color="primary" type="button" (click)="start()">
-      Retry transcription
+      Retry pre-editing
     </button>
   </div>
 
@@ -60,4 +61,28 @@
       <div class="empty-transcript">No speech was detected in this video.</div>
     </ng-template>
   </ng-container>
+
+  <ng-container *ngIf="suggestion">
+    <div class="suggestion-header">
+      <h3>AI Suggestions</h3>
+      <div class="suggestion-meta">
+        <span *ngIf="suggestion.agentName">Agent: {{ suggestion.agentName }}</span>
+        <span *ngIf="suggestion.apiVendor">{{ providerLabel(suggestion.apiVendor) }}</span>
+        <span *ngIf="suggestion.model">Model: {{ suggestion.model }}</span>
+        <span *ngIf="suggestion.generatedAt">
+          Generated: {{ suggestion.generatedAt | date: 'short' }}
+        </span>
+      </div>
+    </div>
+    <div class="suggestion-content">{{ suggestion.content }}</div>
+  </ng-container>
+
+  <div class="suggestion-pending" *ngIf="running && transcript && !suggestion">
+    <mat-icon class="suggestion-pending-icon">auto_awesome</mat-icon>
+    <span>Generating AI suggestions with the saved agent…</span>
+  </div>
+
+  <div class="suggestion-error" *ngIf="suggestionError && !suggestion">
+    Could not load AI suggestions: {{ suggestionError }}
+  </div>
 </div>

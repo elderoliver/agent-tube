@@ -33,6 +33,12 @@
         <p class="prompt-preview">
           {{ agent.prompt || 'No system prompt configured.' }}
         </p>
+        <ng-container *ngIf="missingPromptVariables(agent.prompt) as missing">
+          <p class="prompt-warning" *ngIf="missing.length > 0">
+            Missing required variable(s): {{ missing.join(', ') }}. Edit this agent to complete the
+            prompt.
+          </p>
+        </ng-container>
       </mat-card-content>
       <mat-card-actions align="end">
         <button mat-button color="primary" (click)="openEdit(agent)">Edit</button>

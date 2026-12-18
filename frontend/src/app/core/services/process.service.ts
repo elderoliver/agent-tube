@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PreEditJobStatus, ProcessStartResponse } from '../models/job';
+import { PreEditSuggestion } from '../models/suggestion';
 import { Transcript } from '../models/transcript';
 import { ApiService } from './api.service';
 
@@ -21,5 +22,10 @@ export class ProcessService {
   /** Returns the saved transcript, or null when it has not been generated yet. */
   getTranscript(projectId: number): Observable<Transcript | null> {
     return this.api.get<Transcript | null>(`/projects/${projectId}/pre-edit/transcript`);
+  }
+
+  /** Returns the saved AI suggestion for the transcript, or null when not generated yet. */
+  getSuggestion(projectId: number): Observable<PreEditSuggestion | null> {
+    return this.api.get<PreEditSuggestion | null>(`/projects/${projectId}/pre-edit/suggestion`);
   }
 }
