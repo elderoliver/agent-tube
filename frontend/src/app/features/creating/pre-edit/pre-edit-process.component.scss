@@ -1,0 +1,135 @@
+.pre-edit-panel {
+  padding: 8px 0;
+}
+
+.hint {
+  color: #a7acbd;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.hint strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.progress-card {
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.progress-icon {
+  color: #00d9ff;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.progress-label {
+  flex: 1;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.progress-percent {
+  color: #00d9ff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-meta {
+  margin: 10px 0 0;
+  color: #a7acbd;
+  font-size: 12px;
+}
+
+.error-card {
+  background: rgba(255, 23, 68, 0.08);
+  border: 1px solid rgba(255, 23, 68, 0.35);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 0;
+}
+
+.transcript-header {
+  margin-bottom: 12px;
+}
+
+.transcript-header h3 {
+  margin: 0 0 6px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.transcript-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: #a7acbd;
+  font-size: 12px;
+}
+
+.transcript-lines {
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.transcript-line {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(98, 105, 125, 0.12);
+  line-height: 1.5;
+}
+
+.transcript-line:last-child {
+  border-bottom: none;
+}
+
+.transcript-line .timestamp {
+  flex: 0 0 auto;
+  color: #00d9ff;
+  font-family: 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  padding-top: 1px;
+}
+
+.transcript-line .text {
+  color: #ffffff;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.empty-transcript {
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  color: #a7acbd;
+  font-size: 14px;
+}

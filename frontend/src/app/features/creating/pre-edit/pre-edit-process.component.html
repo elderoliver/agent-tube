@@ -1,0 +1,52 @@
+<div class="pre-edit-panel">
+  <p class="hint">
+    AgentTube transcribes the audio of
+    <strong>{{ project?.name || 'your video' }}</strong>
+    with Whisper and saves the timestamped transcript in the project folder.
+  </p>
+
+  <div class="progress-card" *ngIf="running || starting">
+    <div class="progress-header">
+      <mat-icon class="progress-icon">graphic_eq</mat-icon>
+      <span class="progress-label">{{ statusMessage }}</span>
+      <span class="progress-percent">{{ progress }}%</span>
+    </div>
+    <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
+    <p class="progress-meta">
+      The transcription runs in the background. Keep this page open to follow the progress.
+    </p>
+  </div>
+
+  <div class="error-card" *ngIf="error && !running && !starting">
+    <p class="error-text">{{ error }}</p>
+    <button mat-stroked-button color="primary" type="button" (click)="start()">
+      Retry transcription
+    </button>
+  </div>
+
+  <ng-container *ngIf="transcript">
+    <div class="transcript-header">
+      <h3>Video Transcription</h3>
+      <div class="transcript-meta">
+        <span>{{ transcript.video }}</span>
+        <span>Model: {{ transcript.model }}</span>
+        <span>Language: {{ transcript.language || 'auto' }}</span>
+        <span>Duration: {{ formatDuration(transcript.duration) }}</span>
+        <span>{{ transcript.segments.length }} segment(s)</span>
+      </div>
+    </div>
+
+    <div class="transcript-lines" *ngIf="transcript.segments.length > 0; else emptyTranscript">
+      <div class="transcript-line" *ngFor="let segment of transcript.segments; trackBy: trackSegment">
+        <span class="timestamp">
+          [{{ formatTimestamp(segment.start) }} --&gt; {{ formatTimestamp(segment.end) }}]
+        </span>
+        <span class="text">{{ segment.text }}</span>
+      </div>
+    </div>
+
+    <ng-template #emptyTranscript>
+      <div class="empty-transcript">No speech was detected in this video.</div>
+    </ng-template>
+  </ng-container>
+</div>

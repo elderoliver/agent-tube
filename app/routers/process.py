@@ -1,0 +1,111 @@
+"""Pre-editing process endpoints (Step 8)."""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+
+from app.dal import project_dal
+from app.database import get_db
+from app.errors import ApiError
+from app.models.job import JobRead
+from app.services import job_service, transcription_service
+
+router = APIRouter(prefix="/api/projects", tags=["process"])
+
+ANALYSIS_JOB_TYPE = "PRE_EDIT_ANALYSIS"
+
+# Pre-editing can only start once the process settings have been saved.
+_STARTABLE_STATUSES = {
+    "SETTINGS_SAVED",
+    "PRE_EDIT_ANALYZING",
+    "PRE_EDIT_REVIEW",
+    "PRE_EDIT_RENDERING",
+    "PRE_EDIT_DONE",
+}
+
+
+def _project_or_404(conn: sqlite3.Connection, project_id: int) -> dict:
+    row = project_dal.get_by_id(conn, project_id)
+    if row is None:
+        raise ApiError(404, "PROJECT_NOT_FOUND", "Project not found.")
+    return row
+
+
+@router.post("/{project_id}/pre-edit/start")
+def start_pre_edit(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Start the Whisper transcription for a project's pre-editing stage.
+
+    Idempotent: returns the active job when one is already running, and the
+    completed job when a transcript already exists. Otherwise a new
+    ``PRE_EDIT_ANALYSIS`` job is created and executed in the background.
+    """
+    project = _project_or_404(conn, project_id)
+
+    status = project.get("status") or ""
+    if status not in _STARTABLE_STATUSES:
+        raise ApiError(
+            400,
+            "SETTINGS_REQUIRED",
+            "Save the process settings before starting the pre-editing process.",
+        )
+
+    source = project.get("source_file")
+    if not source:
+        raise ApiError(400, "SOURCE_FILE_REQUIRED", "Upload a video before starting pre-editing.")
+    video = Path(source)
+    if not video.is_file():
+        raise ApiError(
+            400,
+            "SOURCE_FILE_MISSING",
+            "The project source video could not be found on disk.",
+        )
+
+    latest = job_service.latest_job(conn, project_id, ANALYSIS_JOB_TYPE)
+    if latest is not None and latest["status"] in job_service.ACTIVE_STATUSES:
+        return {"data": {"jobId": latest["id"], "status": latest["status"]}}
+
+    if transcription_service.read_transcript(project_id) is not None:
+        if latest is not None and latest["status"] == "SUCCESS":
+            job = latest
+        else:
+            job = job_service.create_completed_job(
+                conn,
+                project_id,
+                ANALYSIS_JOB_TYPE,
+                "Transcription already available.",
+            )
+        return {"data": {"jobId": job["id"], "status": job["status"]}}
+
+    job = job_service.create_job(conn, project_id, ANALYSIS_JOB_TYPE)
+    # Commit before the worker thread starts so it always finds the job row.
+    conn.commit()
+    job_service.run_in_background(
+        job["id"],
+        lambda worker_conn, job_id: transcription_service.run_transcription_job(
+            worker_conn, job_id, project_id, str(video)
+        ),
+    )
+    return {"data": {"jobId": job["id"], "status": job["status"]}}
+
+
+@router.get("/{project_id}/pre-edit/status")
+def get_pre_edit_status(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Return the latest pre-editing job state (polled by the UI)."""
+    _project_or_404(conn, project_id)
+    job = job_service.latest_job(conn, project_id, ANALYSIS_JOB_TYPE)
+    if job is None:
+        raise ApiError(404, "JOB_NOT_FOUND", "No pre-editing job has been started for this project.")
+    data = JobRead.model_validate(job).model_dump(by_alias=True)
+    data["jobId"] = job["id"]
+    return {"data": data}
+
+
+@router.get("/{project_id}/pre-edit/transcript")
+def get_pre_edit_transcript(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Return the saved Whisper transcript, or ``null`` when not generated yet."""
+    _project_or_404(conn, project_id)
+    transcript = transcription_service.read_transcript(project_id)
+    data = transcript.model_dump(by_alias=True) if transcript is not None else None
+    return {"data": data}

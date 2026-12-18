@@ -21,6 +21,26 @@ def source_dir(project_id: int) -> Path:
     return base
 
 
+def transcripts_dir(project_id: int) -> Path:
+    """Return the project's ``transcripts`` folder path (created if missing)."""
+    base = _project_dir(project_id) / "transcripts"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def clear_transcripts(project_id: int) -> None:
+    """Delete every saved transcript file for a project.
+
+    Used when the source video is replaced so stale transcripts are never served.
+    """
+    folder = _project_dir(project_id) / "transcripts"
+    if not folder.exists():
+        return
+    for item in folder.iterdir():
+        if item.is_file():
+            item.unlink(missing_ok=True)
+
+
 def create_project_folder(project_id: int) -> str:
     """Create the full folder structure for a project and return its path."""
     base = _project_dir(project_id)

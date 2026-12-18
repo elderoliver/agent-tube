@@ -89,6 +89,12 @@ def upload_video(project_id: int, file: UploadFile = File(...), conn=Depends(get
     _remove_replaced(project["source_file"], keep, root)
     _remove_replaced(project["poster_path"], keep, root)
 
+    # A new source video invalidates any transcript generated for the old one.
+    try:
+        storage_service.clear_transcripts(project_id)
+    except OSError:
+        pass
+
     fields = {
         "source_file": str(destination),
         "original_file_name": filename,

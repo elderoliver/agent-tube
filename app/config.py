@@ -38,6 +38,10 @@ SERPAPI_API_KEY = os.getenv("SERPAPI_API_KEY", "")
 
 # --- Whisper -----------------------------------------------------------------
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
+# Language passed to Whisper (e.g. "Portuguese"); leave empty for auto-detection.
+WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "")
+# Folder (or executable path) containing ffmpeg; added to PATH before Whisper runs.
+FFMPEG_PATH = os.getenv("FFMPEG_PATH", "")
 
 # --- Upload limits -----------------------------------------------------------
 MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "2048"))

@@ -43,7 +43,7 @@
         ></settings-component>
       </mat-step>
       <mat-step label="Pre-Editing Process" [completed]="currentStepIndex > 3">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+        <pre-edit-process-component [project]="project"></pre-edit-process-component>
       </mat-step>
       <mat-step label="Editing Process" [completed]="currentStepIndex > 4">
         <div class="step-placeholder">This step will be implemented in a later stage.</div>

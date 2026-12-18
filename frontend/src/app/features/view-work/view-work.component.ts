@@ -13,6 +13,7 @@ import {
   SelectTemplateGroupComponent,
 } from '../creating/select-template-group/select-template-group.component';
 import { SettingsComponent } from '../creating/select-template-group/settings.component';
+import { PreEditProcessComponent } from '../creating/pre-edit/pre-edit-process.component';
 
 @Component({
   selector: 'view-work-component',
@@ -25,6 +26,7 @@ import { SettingsComponent } from '../creating/select-template-group/settings.co
     UploadComponent,
     SelectTemplateGroupComponent,
     SettingsComponent,
+    PreEditProcessComponent,
   ],
   templateUrl: './view-work.component.html',
   styleUrls: ['./view-work.component.scss'],

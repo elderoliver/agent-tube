@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 from app.config import CORS_ORIGINS, ensure_dirs
 from app.database import init_db
 from app.errors import ApiError
-from app.routers import agents, effects, groups, health, projects, templates, upload
+from app.routers import agents, effects, groups, health, process, projects, templates, upload
+from app.services import job_service
 
 logger = logging.getLogger("agenttube")
 
@@ -21,6 +22,7 @@ logger = logging.getLogger("agenttube")
 async def lifespan(_: FastAPI):
     ensure_dirs()
     init_db()
+    job_service.recover_interrupted_jobs()
     yield
 
 
@@ -41,6 +43,7 @@ app.include_router(groups.router)
 app.include_router(templates.router)
 app.include_router(effects.router)
 app.include_router(upload.router)
+app.include_router(process.router)
 
 
 @app.exception_handler(ApiError)

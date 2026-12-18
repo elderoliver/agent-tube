@@ -310,6 +310,29 @@ ALTER TABLE tblProject DROP COLUMN cut_duration;
 ALTER TABLE tblProject DROP COLUMN has_audio;
 """
 
+_MIGRATION_008 = """
+CREATE TABLE IF NOT EXISTS tblJob (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id  INTEGER NOT NULL REFERENCES tblProject(id) ON DELETE CASCADE,
+    job_type    TEXT    NOT NULL CHECK(job_type IN (
+                    'PRE_EDIT_ANALYSIS', 'PRE_EDIT_RENDER', 'EDIT_ANALYSIS', 'EDIT_RENDER'
+                )),
+    status      TEXT    NOT NULL DEFAULT 'PENDING' CHECK(status IN (
+                    'PENDING', 'RUNNING', 'SUCCESS', 'ERROR'
+                )),
+    progress    INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),
+    message     TEXT,
+    error       TEXT,
+    started_at  TEXT,
+    finished_at TEXT,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_job_project ON tblJob (project_id);
+CREATE INDEX IF NOT EXISTS idx_job_type_status ON tblJob (job_type, status);
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -318,17 +341,26 @@ MIGRATIONS: list[tuple[int, str]] = [
     (5, _MIGRATION_005),
     (6, _MIGRATION_006),
     (7, _MIGRATION_007),
+    (8, _MIGRATION_008),
 ]
 
 
-def _connect() -> sqlite3.Connection:
-    """Open a SQLite connection with foreign keys enabled."""
+def connect() -> sqlite3.Connection:
+    """Open a SQLite connection with foreign keys enabled.
+
+    Background workers open their own connection through this helper.
+    """
     ensure_dirs()
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DATABASE_PATH)
+    conn = sqlite3.connect(DATABASE_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def _connect() -> sqlite3.Connection:
+    """Backwards-compatible internal alias of :func:`connect`."""
+    return connect()
 
 
 def init_db() -> None:
