@@ -16,6 +16,9 @@ router = APIRouter(prefix="/api/projects", tags=["process"])
 
 ANALYSIS_JOB_TYPE = "PRE_EDIT_ANALYSIS"
 
+# Granularity used by the pre-editing process: timestamp every word.
+PRE_EDIT_TRANSCRIPTION_MODE = transcription_service.MODE_WORD
+
 # Pre-editing can only start once the process settings have been saved.
 _STARTABLE_STATUSES = {
     "SETTINGS_SAVED",
@@ -34,13 +37,26 @@ def _project_or_404(conn: sqlite3.Connection, project_id: int) -> dict:
 
 
 @router.post("/{project_id}/pre-edit/start")
-def start_pre_edit(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+def start_pre_edit(
+    project_id: int,
+    mode: str = PRE_EDIT_TRANSCRIPTION_MODE,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
     """Start the Whisper transcription for a project's pre-editing stage.
 
+    ``mode`` selects the timestamp granularity (``word`` by default for
+    pre-editing, or ``sentence``).
+
     Idempotent: returns the active job when one is already running, and the
-    completed job when a transcript already exists. Otherwise a new
-    ``PRE_EDIT_ANALYSIS`` job is created and executed in the background.
+    completed job when a transcript with the requested mode already exists.
+    Otherwise a new ``PRE_EDIT_ANALYSIS`` job is created and executed in the
+    background.
     """
+    try:
+        transcription_mode = transcription_service.normalize_mode(mode)
+    except ValueError as exc:
+        raise ApiError(400, "INVALID_TRANSCRIPTION_MODE", str(exc)) from exc
+
     project = _project_or_404(conn, project_id)
 
     status = project.get("status") or ""
@@ -66,7 +82,8 @@ def start_pre_edit(project_id: int, conn: sqlite3.Connection = Depends(get_db)) 
     if latest is not None and latest["status"] in job_service.ACTIVE_STATUSES:
         return {"data": {"jobId": latest["id"], "status": latest["status"]}}
 
-    if transcription_service.read_transcript(project_id) is not None:
+    existing = transcription_service.read_transcript(project_id)
+    if existing is not None and existing.mode == transcription_mode:
         if latest is not None and latest["status"] == "SUCCESS":
             job = latest
         else:
@@ -84,7 +101,11 @@ def start_pre_edit(project_id: int, conn: sqlite3.Connection = Depends(get_db)) 
     job_service.run_in_background(
         job["id"],
         lambda worker_conn, job_id: transcription_service.run_transcription_job(
-            worker_conn, job_id, project_id, str(video)
+            worker_conn,
+            job_id,
+            project_id,
+            str(video),
+            mode=transcription_mode,
         ),
     )
     return {"data": {"jobId": job["id"], "status": job["status"]}}

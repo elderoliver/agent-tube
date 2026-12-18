@@ -31,18 +31,29 @@
         <span>{{ transcript.video }}</span>
         <span>Model: {{ transcript.model }}</span>
         <span>Language: {{ transcript.language || 'auto' }}</span>
+        <span>Mode: {{ transcript.mode || 'sentence' }}</span>
         <span>Duration: {{ formatDuration(transcript.duration) }}</span>
-        <span>{{ transcript.segments.length }} segment(s)</span>
+        <span>{{ transcriptLineCount }} {{ isWordMode ? 'word(s)' : 'segment(s)' }}</span>
       </div>
     </div>
 
-    <div class="transcript-lines" *ngIf="transcript.segments.length > 0; else emptyTranscript">
-      <div class="transcript-line" *ngFor="let segment of transcript.segments; trackBy: trackSegment">
-        <span class="timestamp">
-          [{{ formatTimestamp(segment.start) }} --&gt; {{ formatTimestamp(segment.end) }}]
-        </span>
-        <span class="text">{{ segment.text }}</span>
-      </div>
+    <div class="transcript-lines" *ngIf="hasTranscriptLines; else emptyTranscript">
+      <ng-container *ngIf="isWordMode; else sentenceLines">
+        <div class="transcript-line word-line" *ngFor="let word of wordLines; trackBy: trackWord">
+          <span class="timestamp">
+            [{{ formatTimestamp(word.start) }} --&gt; {{ formatTimestamp(word.end) }}]
+          </span>
+          <span class="text">{{ word.text }}</span>
+        </div>
+      </ng-container>
+      <ng-template #sentenceLines>
+        <div class="transcript-line" *ngFor="let segment of transcript.segments; trackBy: trackSegment">
+          <span class="timestamp">
+            [{{ formatTimestamp(segment.start) }} --&gt; {{ formatTimestamp(segment.end) }}]
+          </span>
+          <span class="text">{{ segment.text }}</span>
+        </div>
+      </ng-template>
     </div>
 
     <ng-template #emptyTranscript>

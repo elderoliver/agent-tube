@@ -4,8 +4,16 @@ Whisper and Torch are imported lazily so the API can boot even when the
 transcription stack is not installed. The heavy work runs inside a background
 job thread (see :mod:`app.services.job_service`).
 
+Transcription granularity is selectable through ``mode``:
+- ``word`` — Whisper runs with ``word_timestamps=True``; every word is
+  timestamped and each segment carries a ``words`` list (the pre-editing
+  process uses this mode).
+- ``sentence`` — Whisper runs with ``word_timestamps=False``; only the
+  sentence-level segments are timestamped.
+
 Output written to ``data/projects/{id}/transcripts/``:
-- ``transcript.txt`` — one line per Whisper segment:
+- ``transcript.txt`` — one line per word (``word`` mode) or per Whisper
+  segment (``sentence`` mode):
   ``[HH:MM:SS.mmm --> HH:MM:SS.mmm] text``
 - ``transcript.json`` — the structured transcript served to the UI.
 """
@@ -31,6 +39,11 @@ logger = logging.getLogger("agenttube")
 
 ProgressCallback = Callable[[int, str], None]
 
+# Transcription granularity options.
+MODE_WORD = "word"
+MODE_SENTENCE = "sentence"
+TRANSCRIPTION_MODES = (MODE_WORD, MODE_SENTENCE)
+
 # Progress milestones reported through tblJob (0..100).
 _PROGRESS_MODEL = 10
 _PROGRESS_TRANSCRIBE_START = 15
@@ -55,6 +68,16 @@ def format_timestamp(seconds: float) -> str:
     minutes = int((seconds % 3600) // 60)
     secs = seconds % 60
     return f"{hours:02}:{minutes:02}:{secs:06.3f}"
+
+
+def normalize_mode(mode: str | None) -> str:
+    """Validate a transcription mode, returning ``word`` or ``sentence``."""
+    value = (mode or "").strip().lower()
+    if value not in TRANSCRIPTION_MODES:
+        raise ValueError(
+            f"Invalid transcription mode {mode!r}; expected 'word' or 'sentence'."
+        )
+    return value
 
 
 def _language_label(code: str | None) -> str:
@@ -163,6 +186,30 @@ def _load_model(model_name: str, device: str):
 # --- Transcript files --------------------------------------------------------
 
 
+def _transcript_lines(transcript: dict) -> list[str]:
+    """Render timestamped lines for ``transcript.txt`` according to the mode."""
+    mode = transcript.get("mode", MODE_SENTENCE)
+    lines: list[str] = []
+    for segment in transcript["segments"]:
+        words = segment.get("words") or []
+        if mode == MODE_WORD and words:
+            for word in words:
+                text = word["text"].strip()
+                if not text:
+                    continue
+                start = format_timestamp(word["start"])
+                end = format_timestamp(word["end"])
+                lines.append(f"[{start} --> {end}] {text}")
+            continue
+        text = segment["text"].strip()
+        if not text:
+            continue
+        start = format_timestamp(segment["start"])
+        end = format_timestamp(segment["end"])
+        lines.append(f"[{start} --> {end}] {text}")
+    return lines
+
+
 def _write_transcript_files(project_id: int, transcript: dict) -> None:
     """Persist ``transcript.txt`` and ``transcript.json`` in the project folder."""
     folder = storage_service.transcripts_dir(project_id)
@@ -173,6 +220,7 @@ def _write_transcript_files(project_id: int, transcript: dict) -> None:
         encoding="utf-8",
     )
 
+    mode = transcript.get("mode", MODE_SENTENCE)
     lines = [
         "VIDEO TRANSCRIPTION",
         "=" * 60,
@@ -180,17 +228,12 @@ def _write_transcript_files(project_id: int, transcript: dict) -> None:
         f"Video: {transcript['video']}",
         f"Model: {transcript['model']}",
         f"Language: {transcript['language']}",
+        f"Mode: {mode}",
         "",
         "=" * 60,
         "",
     ]
-    for segment in transcript["segments"]:
-        text = segment["text"].strip()
-        if not text:
-            continue
-        start = format_timestamp(segment["start"])
-        end = format_timestamp(segment["end"])
-        lines.append(f"[{start} --> {end}] {text}")
+    lines.extend(_transcript_lines(transcript))
     (folder / "transcript.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -210,12 +253,34 @@ def read_transcript(project_id: int) -> TranscriptRead | None:
 # --- Transcription -----------------------------------------------------------
 
 
+def _segment_words(segment: dict) -> list[dict]:
+    """Normalise Whisper's word timestamps into ``{start, end, text}`` dicts."""
+    words: list[dict] = []
+    for word in segment.get("words") or []:
+        text = str(word.get("word") or "").strip()
+        if not text:
+            continue
+        words.append(
+            {
+                "start": round(max(0.0, float(word.get("start", 0.0))), 3),
+                "end": round(max(0.0, float(word.get("end", 0.0))), 3),
+                "text": text,
+            }
+        )
+    return words
+
+
 def transcribe_video(
     video_path: str | Path,
     project_id: int,
+    mode: str = MODE_SENTENCE,
     progress: ProgressCallback | None = None,
 ) -> dict:
     """Transcribe ``video_path`` with Whisper and save the transcript files.
+
+    ``mode`` selects the timestamp granularity: ``word`` enables Whisper word
+    timestamps (each segment carries a ``words`` list) while ``sentence``
+    timestamps whole segments only.
 
     Returns the structured transcript as a dict (camelCase keys). Raises on
     failure; the caller (``run_transcription_job``) records the error in tblJob.
@@ -224,6 +289,7 @@ def transcribe_video(
     if not video.is_file():
         raise FileNotFoundError(f"Video not found: {video}")
 
+    mode = normalize_mode(mode)
     report = progress or (lambda percent, message: None)
 
     _ensure_ffmpeg_on_path()
@@ -255,7 +321,7 @@ def transcribe_video(
                 str(video),
                 language=language or None,
                 task="transcribe",
-                word_timestamps=True,
+                word_timestamps=mode == MODE_WORD,
                 verbose=False,
                 fp16=False,
                 temperature=0,
@@ -269,15 +335,17 @@ def transcribe_video(
     segments: list[dict] = []
     for segment in result.get("segments", []):
         text = (segment.get("text") or "").strip()
-        if not text:
+        words = _segment_words(segment) if mode == MODE_WORD else []
+        if not text and not words:
             continue
-        segments.append(
-            {
-                "start": round(max(0.0, float(segment.get("start", 0.0))), 3),
-                "end": round(max(0.0, float(segment.get("end", 0.0))), 3),
-                "text": text,
-            }
-        )
+        entry = {
+            "start": round(max(0.0, float(segment.get("start", 0.0))), 3),
+            "end": round(max(0.0, float(segment.get("end", 0.0))), 3),
+            "text": text,
+        }
+        if words:
+            entry["words"] = words
+        segments.append(entry)
 
     duration = round(max((s["end"] for s in segments), default=0.0), 3)
     transcript = {
@@ -285,6 +353,7 @@ def transcribe_video(
         "sourceFile": str(video),
         "model": model_name,
         "language": _language_label(result.get("language")),
+        "mode": mode,
         "duration": duration,
         "generatedAt": utc_now_iso(),
         "segments": segments,
@@ -300,6 +369,7 @@ def run_transcription_job(
     job_id: int,
     project_id: int,
     video_path: str,
+    mode: str = MODE_SENTENCE,
 ) -> None:
     """Background job entry point: transcribe and report progress to tblJob."""
     last_reported = -1
@@ -312,4 +382,4 @@ def run_transcription_job(
         last_reported = percent
         job_service.set_progress(conn, job_id, percent, message)
 
-    transcribe_video(video_path, project_id, report)
+    transcribe_video(video_path, project_id, mode=mode, progress=report)

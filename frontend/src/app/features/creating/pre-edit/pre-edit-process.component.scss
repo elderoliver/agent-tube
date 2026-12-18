@@ -125,6 +125,14 @@
   white-space: pre-wrap;
 }
 
+.transcript-line.word-line {
+  padding: 3px 0;
+}
+
+.transcript-line.word-line .text {
+  font-size: 13px;
+}
+
 .empty-transcript {
   background: #151827;
   border: 1px solid rgba(98, 105, 125, 0.2);

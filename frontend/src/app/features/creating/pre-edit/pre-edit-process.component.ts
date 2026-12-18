@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
-import { Transcript, TranscriptSegment } from '../../../core/models/transcript';
+import { Transcript, TranscriptSegment, TranscriptWord } from '../../../core/models/transcript';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProcessService } from '../../../core/services/process.service';
 
@@ -22,6 +22,8 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   job: PreEditJobStatus | null = null;
   transcript: Transcript | null = null;
+  /** Flattened word-level lines used when the transcript mode is `word`. */
+  wordLines: TranscriptWord[] = [];
   starting = false;
   error: string | null = null;
 
@@ -57,6 +59,20 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     return this.job?.message || 'Transcribing audio...';
   }
 
+  /** True when the transcript was generated with word-level timestamps. */
+  get isWordMode(): boolean {
+    return this.transcript?.mode === 'word';
+  }
+
+  /** Number of timestamped lines displayed in the transcript panel. */
+  get transcriptLineCount(): number {
+    return this.isWordMode ? this.wordLines.length : this.transcript?.segments.length ?? 0;
+  }
+
+  get hasTranscriptLines(): boolean {
+    return this.transcriptLineCount > 0;
+  }
+
   /** Starts (or resumes) the transcription job and begins polling its status. */
   start(): void {
     if (!this.project || this.starting) {
@@ -66,6 +82,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.error = null;
     this.job = null;
     this.transcript = null;
+    this.wordLines = [];
     this.processService.startPreEdit(this.project.id).subscribe({
       next: () => {
         if (this.destroyed) {
@@ -128,6 +145,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
           return;
         }
         this.transcript = transcript;
+        this.wordLines = this.buildWordLines(transcript);
         if (!transcript) {
           this.fail('Transcription finished but no transcript file was found.');
         }
@@ -139,6 +157,27 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         this.fail(err.message);
       },
     });
+  }
+
+  /**
+   * Flattens the word timestamps of every segment into displayable lines.
+   * Segments without word timestamps fall back to a single segment line.
+   */
+  private buildWordLines(transcript: Transcript | null): TranscriptWord[] {
+    if (!transcript || transcript.mode !== 'word') {
+      return [];
+    }
+    const lines: TranscriptWord[] = [];
+    for (const segment of transcript.segments) {
+      if (segment.words && segment.words.length > 0) {
+        for (const word of segment.words) {
+          lines.push(word);
+        }
+      } else if (segment.text) {
+        lines.push({ start: segment.start, end: segment.end, text: segment.text });
+      }
+    }
+    return lines;
   }
 
   private fail(message: string): void {
@@ -155,6 +194,10 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   trackSegment(_: number, segment: TranscriptSegment): string {
     return `${segment.start}-${segment.end}`;
+  }
+
+  trackWord(index: number, word: TranscriptWord): string {
+    return `${index}-${word.start}-${word.end}`;
   }
 
   /** Formats seconds as `HH:MM:SS.mmm` (matches the transcript text file). */
