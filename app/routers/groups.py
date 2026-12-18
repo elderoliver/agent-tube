@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Response
 
-from app.dal import group_dal, group_item_dal
+from app.dal import group_dal, group_item_dal, template_dal
 from app.database import get_db
 from app.errors import ApiError
 from app.models.group import (
@@ -15,6 +15,7 @@ from app.models.group import (
     GroupReadWithCount,
     GroupUpdate,
 )
+from app.services import template_view
 from app.utils import utc_now_iso
 
 router = APIRouter(prefix="/api/groups", tags=["groups"])
@@ -82,6 +83,12 @@ def get_group(group_id: int, conn=Depends(get_db)) -> dict:
     items = group_item_dal.list_by_group(conn, group_id)
     payload = GroupRead.model_validate(group).model_dump(by_alias=True)
     payload["items"] = [_dump_item(item) for item in items]
+    templates = []
+    for item in items:
+        template = template_dal.get_by_id(conn, item["template_id"])
+        if template is not None:
+            templates.append(template_view.template_read(conn, template))
+    payload["templates"] = templates
     return {"data": payload}
 
 

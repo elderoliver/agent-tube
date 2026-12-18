@@ -286,12 +286,29 @@ CREATE TABLE IF NOT EXISTS tblResourceEffects (
 CREATE INDEX IF NOT EXISTS idx_resource_effects_resource ON tblResourceEffects (template_resource_id);
 """
 
+_MIGRATION_006 = """
+CREATE TABLE IF NOT EXISTS tblProjectTemplate (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id  INTEGER NOT NULL REFERENCES tblProject(id) ON DELETE CASCADE,
+    template_id INTEGER NOT NULL REFERENCES tblTemplate(id) ON DELETE CASCADE,
+    phase       INTEGER NOT NULL,
+    approved    INTEGER NOT NULL DEFAULT 0,
+    removed     INTEGER NOT NULL DEFAULT 0,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL,
+    UNIQUE(project_id, template_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_template_project ON tblProjectTemplate (project_id);
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
     (3, _MIGRATION_003),
     (4, _MIGRATION_004),
     (5, _MIGRATION_005),
+    (6, _MIGRATION_006),
 ]
 
 

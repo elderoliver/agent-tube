@@ -1,0 +1,63 @@
+.settings-panel {
+  padding: 8px 0;
+}
+
+.hint {
+  color: #a7acbd;
+  margin: 0 0 20px;
+}
+
+.selection-summary {
+  display: block;
+  margin-top: 4px;
+  color: #00d9ff;
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.section h3 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+}
+
+.grid.two {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.full-width {
+  width: 100%;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.cut-duration {
+  width: 220px;
+  display: block;
+  margin-top: 8px;
+}
+
+.processing-row {
+  margin-bottom: 8px;
+}
+
+.error-text {
+  color: #ff1744;
+  margin: 8px 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

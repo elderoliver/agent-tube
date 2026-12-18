@@ -1,0 +1,113 @@
+<div class="select-group-panel">
+  <p class="hint">
+    Choose a template group and the templates to apply to
+    <strong>{{ project?.name || 'your video' }}</strong>.
+  </p>
+
+  <mat-spinner *ngIf="loadingGroups" diameter="32" class="center-spinner"></mat-spinner>
+
+  <div *ngIf="groupsError && !loadingGroups" class="state-message">
+    <p>Could not load template groups: {{ groupsError }}</p>
+    <button mat-button color="primary" (click)="loadGroups()">Retry</button>
+  </div>
+
+  <div *ngIf="!loadingGroups && !groupsError && groups.length === 0" class="state-message">
+    <p>No template groups yet. Create a group with templates in the Configuration menu.</p>
+  </div>
+
+  <ng-container *ngIf="!loadingGroups && !groupsError && groups.length > 0 && !selectedGroup">
+    <div class="group-list">
+      <mat-card *ngFor="let group of groups" class="group-card" (click)="selectGroup(group)">
+        <mat-card-header>
+          <mat-card-title>{{ group.name }}</mat-card-title>
+          <mat-card-subtitle>{{ group.description || 'No description' }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-chip-set>
+            <mat-chip>{{ group.templateCount ?? 0 }} templates</mat-chip>
+          </mat-chip-set>
+        </mat-card-content>
+        <mat-card-actions align="end">
+          <button mat-button color="primary">Select</button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="selectedGroup">
+    <div class="selected-header">
+      <button mat-button type="button" (click)="changeGroup()">
+        <mat-icon>arrow_back</mat-icon> Change group
+      </button>
+      <div>
+        <h3 class="selected-name">{{ selectedGroup.name }}</h3>
+        <p class="selected-desc" *ngIf="selectedGroup.description">{{ selectedGroup.description }}</p>
+      </div>
+    </div>
+
+    <mat-spinner *ngIf="loadingTemplates" diameter="32" class="center-spinner"></mat-spinner>
+
+    <div *ngIf="templatesError && !loadingTemplates" class="state-message">
+      <p>Could not load templates: {{ templatesError }}</p>
+      <button mat-button color="primary" (click)="openGroup(selectedGroup.id, false)">Retry</button>
+    </div>
+
+    <ng-container *ngIf="!loadingTemplates && !templatesError">
+      <div *ngIf="templates.length === 0" class="state-message">
+        <p>This group has no templates yet.</p>
+      </div>
+
+      <div *ngIf="templates.length > 0" class="template-selection">
+        <div class="selection-toolbar">
+          <mat-checkbox
+            [checked]="allSelected"
+            [indeterminate]="selectedCount > 0 && !allSelected"
+            (change)="toggleAll($event.checked)"
+          >
+            Select all
+          </mat-checkbox>
+          <span class="selected-count">{{ selectedCount }} of {{ templates.length }} selected</span>
+        </div>
+
+        <div class="template-list">
+          <div class="template-row" *ngFor="let template of templates">
+            <mat-checkbox
+              [checked]="isSelected(template.id)"
+              (change)="toggleTemplate(template.id, $event.checked)"
+            ></mat-checkbox>
+            <div class="template-info">
+              <div class="template-name-row">
+                <span class="template-name">{{ template.name }}</span>
+                <mat-chip-set class="chips">
+                  <mat-chip>{{ typeLabel(template.type) }}</mat-chip>
+                </mat-chip-set>
+              </div>
+              <span class="template-meta">
+                Duration {{ template.duration ?? '—' }}s ·
+                {{ template.resourceCount ?? template.resources?.length ?? 0 }} resources ·
+                {{ template.effectCount ?? template.effects?.length ?? 0 }} effects
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="validation-row" *ngIf="selectedCount === 0 && templates.length > 0">
+        Select at least one template to continue.
+      </div>
+    </ng-container>
+
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="back.emit()">Back</button>
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+        [disabled]="loadingTemplates || selectedCount === 0"
+        (click)="continue()"
+      >
+        Continue to Settings
+      </button>
+    </div>
+  </ng-container>
+</div>

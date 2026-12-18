@@ -8,6 +8,11 @@ import { Project } from '../../core/models/project';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { UploadComponent } from '../creating/upload/upload.component';
+import {
+  GroupSelection,
+  SelectTemplateGroupComponent,
+} from '../creating/select-template-group/select-template-group.component';
+import { SettingsComponent } from '../creating/select-template-group/settings.component';
 
 @Component({
   selector: 'view-work-component',
@@ -18,6 +23,8 @@ import { UploadComponent } from '../creating/upload/upload.component';
     MatButtonModule,
     MatProgressSpinnerModule,
     UploadComponent,
+    SelectTemplateGroupComponent,
+    SettingsComponent,
   ],
   templateUrl: './view-work.component.html',
   styleUrls: ['./view-work.component.scss'],
@@ -27,6 +34,7 @@ export class ViewWorkComponent implements OnInit {
   loading = true;
   error: string | null = null;
   selectedStep = 0;
+  selection: GroupSelection | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -76,12 +84,15 @@ export class ViewWorkComponent implements OnInit {
       return 3;
     }
     if (status === 'SETTINGS_SAVED') {
-      return 2;
+      return 3;
     }
     if (status && (status.startsWith('PRE_EDIT') || status.startsWith('EDIT'))) {
       return 3;
     }
-    // CREATED and UPLOADED both belong to the Upload File step.
+    // A video has been uploaded; the template group can now be selected.
+    if (status === 'UPLOADED') {
+      return 1;
+    }
     return 0;
   }
 
@@ -96,5 +107,19 @@ export class ViewWorkComponent implements OnInit {
 
   goToNextStep(): void {
     this.selectedStep = Math.min(this.selectedStep + 1, 5);
+  }
+
+  onGroupSelection(selection: GroupSelection): void {
+    this.selection = selection;
+    this.selectedStep = 2;
+  }
+
+  onSettingsSaved(project: Project): void {
+    this.project = project;
+    this.selectedStep = this.currentStepIndex;
+  }
+
+  goBackToUpload(): void {
+    this.selectedStep = 0;
   }
 }

@@ -1,0 +1,78 @@
+<div class="settings-panel">
+  <p class="hint">
+    Configure how AgentTube should process and export the video.
+    <span *ngIf="selection" class="selection-summary">
+      Template group selected · {{ selectedTemplateCount }} template(s).
+    </span>
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <section class="section">
+      <h3>Export options</h3>
+      <div class="grid">
+        <mat-form-field>
+          <mat-label>FPS</mat-label>
+          <input matInput type="number" formControlName="exportFps" min="1" max="60" step="1" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Video codec</mat-label>
+          <input matInput formControlName="exportCodec" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Audio codec</mat-label>
+          <input matInput formControlName="exportAudioCodec" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Bitrate (e.g. 2000k)</mat-label>
+          <input matInput formControlName="exportBitrate" />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Output size</h3>
+      <div class="grid two">
+        <mat-form-field>
+          <mat-label>Width (px)</mat-label>
+          <input matInput type="number" formControlName="outputWidth" min="1" step="1" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Height (px)</mat-label>
+          <input matInput type="number" formControlName="outputHeight" min="1" step="1" />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Processing</h3>
+      <div class="processing-row">
+        <mat-slide-toggle formControlName="keepAudio">Keep original audio</mat-slide-toggle>
+      </div>
+      <mat-form-field class="cut-duration">
+        <mat-label>Cut duration (seconds)</mat-label>
+        <input matInput type="number" formControlName="cutDuration" min="1" step="1" />
+      </mat-form-field>
+    </section>
+
+    <section class="section">
+      <h3>AI prompts</h3>
+      <mat-form-field class="full-width">
+        <mat-label>Video prompt</mat-label>
+        <textarea matInput formControlName="videoPrompt" rows="3"></textarea>
+      </mat-form-field>
+      <mat-form-field class="full-width">
+        <mat-label>Audio prompt</mat-label>
+        <textarea matInput formControlName="audioPrompt" rows="3"></textarea>
+      </mat-form-field>
+    </section>
+
+    <div class="error-text" *ngIf="error">{{ error }}</div>
+
+    <div class="actions">
+      <button mat-stroked-button type="button" [disabled]="saving" (click)="back.emit()">Back</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="saving || !selection">
+        {{ saving ? 'Saving…' : 'Save & Continue' }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,3 +1,5 @@
+import { Template } from './template';
+
 export interface Project {
   id: number;
   name: string;
@@ -38,4 +40,27 @@ export const STEP_LABELS: Record<number, string> = {
 
 export function stepLabel(step: number): string {
   return STEP_LABELS[step] ?? 'Upload';
+}
+
+/** A selected template on a project, with the project-template row metadata. */
+export interface ProjectTemplate extends Template {
+  projectTemplateId: number;
+  phase: number;
+  approved: number;
+  removed: number;
+  sortOrder: number;
+}
+
+/** Process settings payload sent to `PUT /projects/{id}/settings`. */
+export interface ProjectSettings {
+  videoPrompt?: string | null;
+  audioPrompt?: string | null;
+  cutDuration?: number;
+  outputWidth?: number | null;
+  outputHeight?: number | null;
+  keepAudio?: boolean;
+  exportFps?: number;
+  exportCodec?: string;
+  exportAudioCodec?: string;
+  exportBitrate?: string | null;
 }

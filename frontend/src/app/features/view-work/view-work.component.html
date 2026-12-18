@@ -28,10 +28,19 @@
         ></upload-component>
       </mat-step>
       <mat-step label="Select Template Group" [completed]="currentStepIndex > 1">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+        <select-template-group-component
+          [project]="project"
+          (selection)="onGroupSelection($event)"
+          (back)="goBackToUpload()"
+        ></select-template-group-component>
       </mat-step>
       <mat-step label="Process Settings" [completed]="currentStepIndex > 2">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+        <settings-component
+          [project]="project"
+          [selection]="selection"
+          (saved)="onSettingsSaved($event)"
+          (back)="goBackToUpload()"
+        ></settings-component>
       </mat-step>
       <mat-step label="Pre-Editing Process" [completed]="currentStepIndex > 3">
         <div class="step-placeholder">This step will be implemented in a later stage.</div>
@@ -43,10 +52,5 @@
         <div class="step-placeholder">This step will be implemented in a later stage.</div>
       </mat-step>
     </mat-stepper>
-
-    <div class="actions">
-      <button mat-button disabled>Back</button>
-      <button mat-button disabled>Next</button>
-    </div>
   </ng-container>
 </div>
