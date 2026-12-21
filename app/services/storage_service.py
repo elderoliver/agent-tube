@@ -68,6 +68,7 @@ _EXTENSIONS = {
     "IMAGE": {".png", ".jpg", ".jpeg", ".webp", ".gif"},
     "VIDEO": {".mp4", ".mov", ".avi", ".mkv", ".webm"},
     "AUDIO": {".mp3", ".wav", ".m4a", ".flac", ".ogg"},
+    "PROMPT_IMAGE": set(),
     "PROMPT_VIDEO": set(),
     "PROMPT_AUDIO": set(),
 }

@@ -14,8 +14,17 @@ import sqlite3
 from pathlib import Path
 from typing import Callable
 
-from app.dal import agent_dal, project_dal
+from app.dal import (
+    agent_dal,
+    effect_dal,
+    project_dal,
+    project_template_dal,
+    resource_dal,
+    template_dal,
+)
+from app.effects.list_effects import get_effect, resolve_parameters
 from app.errors import ApiError
+from app.models.resource import RESOURCE_TYPES
 from app.models.transcript import TranscriptRead
 from app.services import job_service, llm_service, storage_service, transcription_service
 from app.utils import utc_now_iso
@@ -32,6 +41,35 @@ TRANSCRIPT_FILENAME = "transcript.txt"
 # the remaining progress is reserved for the LLM suggestion call.
 _TRANSCRIPTION_PROGRESS_SHARE = 85
 _SUGGESTION_PROGRESS_START = 90
+
+# Resource kinds the editing agent fills with a generated prompt ("action").
+_PROMPT_RESOURCE_TYPES = ("PROMPT_IMAGE", "PROMPT_VIDEO", "PROMPT_AUDIO")
+
+# Text injected into the {output_format} placeholder of the saved agent prompt.
+OUTPUT_FORMAT = """\
+Return ONLY a valid JSON array (no markdown code fences and no extra text) with \
+exactly one object for each template you selected. Use this shape:
+
+[
+  {
+    "templateId": 1,
+    "resources": [
+      { "type": "PROMPT_IMAGE", "action": "text to search/generate (null for IMAGE/VIDEO/AUDIO)" }
+    ],
+    "effects": [
+      { "effectName": "EFFECT_CUT_VIDEO", "parameters": ["0", "5"] }
+    ]
+  }
+]
+
+Rules:
+- "templateId" must be one of the provided template ids.
+- "resources" lists the resources of that template in the provided order. For
+  PROMPT_IMAGE, PROMPT_VIDEO or PROMPT_AUDIO set "action" to the prompt text;
+  for IMAGE, VIDEO or AUDIO set "action" to null.
+- "effects" lists the effects of that template, each with "effectName" and
+  "parameters" (the parameter values in the order shown in the template catalog).
+"""
 
 
 # --- Prompt variables ---------------------------------------------------------
@@ -75,11 +113,62 @@ def transcription_text(project_id: int, transcript: TranscriptRead | None) -> st
     return "\n".join(lines)
 
 
+def _load_selected_templates(conn: sqlite3.Connection, project_id: int) -> list[dict]:
+    """Return the project's selected templates with their resources and effects."""
+    templates: list[dict] = []
+    for pt in project_template_dal.list_by_project(conn, project_id):
+        template = template_dal.get_by_id(conn, pt["template_id"])
+        if template is None:
+            continue
+        template["resources"] = resource_dal.list_by_template(conn, template["id"])
+        has_effects = template_dal.table_exists(conn, "tblTemplateEffects")
+        template["effects"] = (
+            effect_dal.list_by(conn, "template", template["id"]) if has_effects else []
+        )
+        templates.append(template)
+    return templates
+
+
+def _effect_catalog_entry(effect: dict) -> dict:
+    """Describe one applied effect for the agent using the effect catalog."""
+    name = (effect.get("effect_name") or "").strip().upper()
+    definition = get_effect(name)
+    if definition is None:
+        return {"effectName": name, "description": "", "parameters": []}
+    return {
+        "effectName": name,
+        "description": definition.get("description") or "",
+        "parameters": definition.get("parameters") or [],
+    }
+
+
+def build_template_catalog(templates: list[dict]) -> list[dict]:
+    """Render the selected templates as the structure the agent receives."""
+    catalog: list[dict] = []
+    for template in templates:
+        catalog.append(
+            {
+                "templateId": template["id"],
+                "templateName": template["name"],
+                "prompt": template.get("prompt") or "",
+                "resources": [
+                    {"type": r["type"], "prompt": r.get("prompt") or ""}
+                    for r in template.get("resources", [])
+                ],
+                "effects": [
+                    _effect_catalog_entry(e) for e in template.get("effects", [])
+                ],
+            }
+        )
+    return catalog
+
+
 def build_prompt_variables(
     project: dict,
     transcript: TranscriptRead | None,
+    templates: list[dict] | None = None,
 ) -> dict[str, str]:
-    """Fill every standard agent prompt variable for the pre-editing step."""
+    """Fill every standard agent prompt variable for the editing step."""
     project_id = int(project["id"])
     source_file = project.get("source_file") or ""
     file_name = (
@@ -89,14 +178,15 @@ def build_prompt_variables(
     )
     transcript_duration = transcript.duration if transcript is not None else 0.0
     language = (transcript.language if transcript is not None else "") or ""
+    catalog = build_template_catalog(templates or [])
     return {
         "language_name": language or "Unknown",
         "file_name": file_name or "unknown",
         "duration": _format_duration(project.get("duration") or transcript_duration),
         "output_size": _output_size(project),
         "video_transcription": transcription_text(project_id, transcript),
-        # Pre-editing templates are not wired into the prompt yet.
-        "templates": "",
+        "templates": json.dumps(catalog, ensure_ascii=False, indent=2),
+        "output_format": OUTPUT_FORMAT,
     }
 
 
@@ -168,17 +258,186 @@ def _write_suggestion(project_id: int, record: dict) -> None:
     )
 
 
+def parse_agent_json(content: str) -> list:
+    """Extract and parse the JSON array returned by the agent."""
+    text = (content or "").strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        # Drop the opening fence (``` or ```json).
+        body = lines[1:] if len(lines) > 1 else []
+        if body and body[-1].strip() == "```":
+            body = body[:-1]
+        text = "\n".join(body).strip()
+    start = text.find("[")
+    end = text.rfind("]")
+    if start == -1 or end == -1 or end < start:
+        raise ApiError(
+            502,
+            "INVALID_LLM_JSON",
+            "The AI agent did not return a JSON array. Update the agent prompt so "
+            "it answers with the JSON format described by {output_format}.",
+        )
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as exc:
+        raise ApiError(
+            502,
+            "INVALID_LLM_JSON",
+            f"The AI agent returned invalid JSON: {exc}",
+        ) from exc
+    if not isinstance(data, list):
+        raise ApiError(
+            502,
+            "INVALID_LLM_JSON",
+            "The AI agent answer must be a JSON array of templates.",
+        )
+    return data
+
+
+def _coerce_template_id(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _pop_matching_resource(resources: list[dict], type_: str) -> dict:
+    """Remove and return the first resource of ``type_`` (order preserved)."""
+    for index, resource in enumerate(resources):
+        if resource["type"] == type_:
+            return resources.pop(index)
+    return {}
+
+
+def _normalize_effect_values(effect_name: str, params: list) -> list[str]:
+    """Return effect parameters normalized against the catalog when possible."""
+    try:
+        return resolve_parameters(effect_name, [str(p) for p in params])
+    except ValueError:
+        return ([str(p) for p in params] + [None, None, None, None])[:4]
+
+
+def persist_generated_templates(
+    conn: sqlite3.Connection,
+    project_id: int,
+    items: list,
+    templates: list[dict],
+) -> list[dict]:
+    """Save each agent-selected template as a project-scoped ``tblTemplate``.
+
+    ``items`` is the parsed JSON array; ``templates`` is the loaded catalog used
+    to copy the source template's fixed fields and resource files. The agent's
+    ``action`` value is stored on ``tblTemplateResource.prompt``.
+    """
+    source_by_id = {t["id"]: t for t in templates}
+    now = utc_now_iso()
+
+    # Idempotency: replace any previously generated project-scoped templates.
+    # Cascading foreign keys remove their resources and effects; resource files
+    # are shared with the source templates, so they are left on disk.
+    conn.execute("DELETE FROM tblTemplate WHERE project_id = ?", (project_id,))
+
+    saved: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        template_id = _coerce_template_id(item.get("templateId"))
+        source = source_by_id.get(template_id) if template_id is not None else None
+        if source is None:
+            continue
+
+        new_id = template_dal.create(
+            conn,
+            {
+                "project_id": project_id,
+                "name": source["name"],
+                "duration": source.get("duration"),
+                "prompt": source.get("prompt") or "",
+                "transparency": source.get("transparency", 100),
+                "size_x": source.get("size_x"),
+                "size_y": source.get("size_y"),
+                "keep_audio": source.get("keep_audio"),
+                "cut_video": source.get("cut_video"),
+            },
+            now,
+        )
+
+        remaining = list(source.get("resources") or [])
+        resources_saved: list[dict] = []
+        for entry in item.get("resources") or []:
+            if not isinstance(entry, dict):
+                continue
+            type_ = str(entry.get("type") or "").strip().upper()
+            if type_ not in RESOURCE_TYPES:
+                continue
+            matched = _pop_matching_resource(remaining, type_)
+            action = entry.get("action")
+            if type_ in _PROMPT_RESOURCE_TYPES:
+                prompt = (str(action).strip() if action is not None else "") or None
+                file_path = None
+            else:
+                prompt = None
+                file_path = matched.get("file_path")
+            resource_id = resource_dal.create(
+                conn,
+                new_id,
+                type_,
+                prompt,
+                file_path,
+                matched.get("size_x"),
+                matched.get("size_y"),
+                matched.get("position_x"),
+                matched.get("position_y"),
+                matched.get("sort_order"),
+                now,
+            )
+            resources_saved.append(
+                {"id": resource_id, "type": type_, "action": prompt}
+            )
+
+        effects_saved: list[dict] = []
+        for entry in item.get("effects") or []:
+            if not isinstance(entry, dict):
+                continue
+            effect_name = str(entry.get("effectName") or "").strip().upper()
+            if not effect_name:
+                continue
+            values = _normalize_effect_values(
+                effect_name, entry.get("parameters") or []
+            )
+            effect_dal.insert(conn, "template", new_id, effect_name, values, now)
+            effects_saved.append(
+                {
+                    "effectName": effect_name,
+                    "parameters": [v for v in values if v is not None],
+                }
+            )
+
+        saved.append(
+            {
+                "id": new_id,
+                "templateId": template_id,
+                "templateName": source["name"],
+                "resources": resources_saved,
+                "effects": effects_saved,
+            }
+        )
+    return saved
+
+
 def generate_suggestion(
     conn: sqlite3.Connection,
     project: dict,
     transcript: TranscriptRead | None,
     progress: MessageCallback | None = None,
 ) -> dict:
-    """Invoke the saved agent with the filled prompt variables and store the answer."""
+    """Invoke the saved agent, parse its JSON answer and persist the templates."""
     report = progress or (lambda message: None)
     agent = resolve_agent(conn, project)
     report(f"Generating suggestions with {agent['name']} ({agent['model']})...")
-    variables = build_prompt_variables(project, transcript)
+    project_id = int(project["id"])
+    templates = _load_selected_templates(conn, project_id)
+    variables = build_prompt_variables(project, transcript, templates)
     content = llm_service.invoke_agent(agent, variables)
     if not content:
         raise ApiError(
@@ -186,16 +445,19 @@ def generate_suggestion(
             "EMPTY_LLM_RESPONSE",
             "The AI agent returned an empty response.",
         )
+    items = parse_agent_json(content)
+    saved = persist_generated_templates(conn, project_id, items, templates)
     record = {
         "agentId": agent.get("id"),
         "agentName": agent.get("name") or "",
         "apiVendor": agent.get("api_vendor") or "",
         "model": agent.get("model") or "",
         "content": content,
+        "templates": saved,
         "generatedAt": utc_now_iso(),
         "transcriptGeneratedAt": transcript.generated_at if transcript is not None else "",
     }
-    _write_suggestion(int(project["id"]), record)
+    _write_suggestion(project_id, record)
     return record
 
 

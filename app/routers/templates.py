@@ -20,7 +20,7 @@ from app.utils import utc_now_iso
 router = APIRouter(prefix="/api", tags=["templates"])
 
 _FILE_TYPES = ("IMAGE", "VIDEO", "AUDIO")
-_PROMPT_TYPES = ("PROMPT_VIDEO", "PROMPT_AUDIO")
+_PROMPT_TYPES = ("PROMPT_IMAGE", "PROMPT_VIDEO", "PROMPT_AUDIO")
 
 
 def _template_or_404(conn, template_id: int) -> dict:

@@ -204,3 +204,125 @@
   color: #ff1744;
   font-size: 14px;
 }
+
+.generated-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.generated-card {
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.generated-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.generated-name {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.generated-id {
+  color: #00d9ff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.generated-resources,
+.generated-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.generated-resources {
+  margin-bottom: 10px;
+}
+
+.generated-resource,
+.generated-effect {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.chip-type {
+  background: rgba(0, 217, 255, 0.12);
+  color: #00d9ff;
+}
+
+.chip-effect {
+  background: rgba(255, 171, 0, 0.12);
+  color: #ffab00;
+}
+
+.resource-action {
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.resource-action.muted {
+  color: #a7acbd;
+}
+
+.effect-params {
+  color: #a7acbd;
+  font-family: 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.generated-empty {
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  color: #a7acbd;
+  font-size: 14px;
+}
+
+.raw-response {
+  margin-top: 16px;
+  background: #151827;
+  border: 1px solid rgba(98, 105, 125, 0.2);
+  border-radius: 8px;
+  padding: 10px 16px;
+}
+
+.raw-response summary {
+  cursor: pointer;
+  color: #a7acbd;
+  font-size: 13px;
+  user-select: none;
+}
+
+.raw-response pre {
+  margin: 10px 0 0;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 360px;
+  overflow-y: auto;
+}

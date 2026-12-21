@@ -381,6 +381,67 @@ ALTER TABLE tblTemplateResource RENAME COLUMN sort_order_new TO sort_order;
 COMMIT;
 """
 
+_MIGRATION_011 = """
+-- Allow the PROMPT_IMAGE resource type. SQLite cannot alter a CHECK constraint,
+-- so rebuild tblTemplateResource with the widened type list and re-point
+-- tblResourceEffects at the rebuilt table. Foreign keys are disabled for the
+-- rebuild and re-enabled afterwards (they cannot be toggled inside a
+-- transaction, and this script runs as its own executescript block).
+
+PRAGMA foreign_keys = OFF;
+
+CREATE TABLE tblTemplateResource_new (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    template_id INTEGER NOT NULL REFERENCES tblTemplate(id) ON DELETE CASCADE,
+    type        TEXT    NOT NULL CHECK(type IN ('IMAGE','VIDEO','AUDIO','PROMPT_IMAGE','PROMPT_VIDEO','PROMPT_AUDIO')),
+    prompt      TEXT,
+    file_path   TEXT,
+    size_x      INTEGER,
+    size_y      INTEGER,
+    position_x  REAL,
+    position_y  REAL,
+    sort_order  INTEGER,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+INSERT INTO tblTemplateResource_new
+    (id, template_id, type, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, created_at, updated_at)
+SELECT
+    id, template_id, type, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, created_at, updated_at
+FROM tblTemplateResource;
+
+DROP TABLE tblTemplateResource;
+ALTER TABLE tblTemplateResource_new RENAME TO tblTemplateResource;
+
+CREATE INDEX IF NOT EXISTS idx_resource_template ON tblTemplateResource (template_id);
+
+-- Rebuild tblResourceEffects so its foreign key references the rebuilt table.
+CREATE TABLE tblResourceEffects_new (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    template_resource_id INTEGER NOT NULL REFERENCES tblTemplateResource(id) ON DELETE CASCADE,
+    effect_name          TEXT    NOT NULL,
+    parameter_1          TEXT,
+    parameter_2          TEXT,
+    parameter_3          TEXT,
+    parameter_4          TEXT,
+    created_at           TEXT    NOT NULL
+);
+
+INSERT INTO tblResourceEffects_new
+    (id, template_resource_id, effect_name, parameter_1, parameter_2, parameter_3, parameter_4, created_at)
+SELECT
+    id, template_resource_id, effect_name, parameter_1, parameter_2, parameter_3, parameter_4, created_at
+FROM tblResourceEffects;
+
+DROP TABLE tblResourceEffects;
+ALTER TABLE tblResourceEffects_new RENAME TO tblResourceEffects;
+
+CREATE INDEX IF NOT EXISTS idx_resource_effects_resource ON tblResourceEffects (template_resource_id);
+
+PRAGMA foreign_keys = ON;
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -392,6 +453,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (8, _MIGRATION_008),
     (9, _MIGRATION_009),
     (10, _MIGRATION_010),
+    (11, _MIGRATION_011),
 ]
 
 

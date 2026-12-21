@@ -27,6 +27,7 @@ PROMPT_VARIABLES = (
     "output_size",
     "video_transcription",
     "templates",
+    "output_format",
 )
 
 # Human message sent after the saved system prompt.

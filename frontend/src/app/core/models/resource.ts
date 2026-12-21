@@ -1,6 +1,12 @@
 import { AppliedEffect } from './effect';
 
-export type ResourceType = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'PROMPT_VIDEO' | 'PROMPT_AUDIO';
+export type ResourceType =
+  | 'IMAGE'
+  | 'VIDEO'
+  | 'AUDIO'
+  | 'PROMPT_IMAGE'
+  | 'PROMPT_VIDEO'
+  | 'PROMPT_AUDIO';
 
 export interface TemplateResource {
   id: number;
@@ -23,8 +29,8 @@ export const RESOURCE_TYPES: { value: ResourceType; label: string }[] = [
   { value: 'IMAGE', label: 'Image' },
   { value: 'VIDEO', label: 'Video' },
   { value: 'AUDIO', label: 'Audio' },
+  { value: 'PROMPT_IMAGE', label: 'Prompt Image' },
   { value: 'PROMPT_VIDEO', label: 'Prompt Video' },
-  { value: 'PROMPT_AUDIO', label: 'Prompt Image' },
   { value: 'PROMPT_AUDIO', label: 'Prompt Audio' },
 ];
 
@@ -33,7 +39,7 @@ export function isFileType(type: string): boolean {
 }
 
 export function isPromptType(type: string): boolean {
-  return type === 'PROMPT_VIDEO' || type === 'PROMPT_AUDIO';
+  return type === 'PROMPT_IMAGE' || type === 'PROMPT_VIDEO' || type === 'PROMPT_AUDIO';
 }
 
 export function isUrl(value: string | null | undefined): boolean {

@@ -6,7 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-RESOURCE_TYPES = ("IMAGE", "VIDEO", "AUDIO", "PROMPT_VIDEO", "PROMPT_AUDIO")
+RESOURCE_TYPES = ("IMAGE", "VIDEO", "AUDIO", "PROMPT_IMAGE", "PROMPT_VIDEO", "PROMPT_AUDIO")
 
 
 class _BaseResource(BaseModel):

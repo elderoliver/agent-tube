@@ -64,7 +64,7 @@
 
   <ng-container *ngIf="suggestion">
     <div class="suggestion-header">
-      <h3>AI Suggestions</h3>
+      <h3>Generated Templates</h3>
       <div class="suggestion-meta">
         <span *ngIf="suggestion.agentName">Agent: {{ suggestion.agentName }}</span>
         <span *ngIf="suggestion.apiVendor">{{ providerLabel(suggestion.apiVendor) }}</span>
@@ -74,7 +74,38 @@
         </span>
       </div>
     </div>
-    <div class="suggestion-content">{{ suggestion.content }}</div>
+
+    <div class="generated-list" *ngIf="suggestion.templates?.length; else noTemplates">
+      <div class="generated-card" *ngFor="let t of suggestion.templates">
+        <div class="generated-card-header">
+          <strong class="generated-name">{{ t.templateName }}</strong>
+          <span class="generated-id">Template #{{ t.templateId }}</span>
+        </div>
+
+        <div class="generated-resources" *ngIf="t.resources?.length">
+          <div class="generated-resource" *ngFor="let r of t.resources">
+            <span class="chip chip-type">{{ r.type }}</span>
+            <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
+          </div>
+        </div>
+
+        <div class="generated-effects" *ngIf="t.effects?.length">
+          <div class="generated-effect" *ngFor="let e of t.effects">
+            <span class="chip chip-effect">{{ e.effectName }}</span>
+            <span class="effect-params" *ngIf="e.parameters?.length">{{ e.parameters.join(', ') }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noTemplates>
+      <div class="generated-empty">The agent did not select any templates.</div>
+    </ng-template>
+
+    <details class="raw-response" *ngIf="suggestion.content">
+      <summary>Raw agent response</summary>
+      <pre>{{ suggestion.content }}</pre>
+    </details>
   </ng-container>
 
   <div class="suggestion-pending" *ngIf="running && transcript && !suggestion">
