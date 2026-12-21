@@ -13,12 +13,21 @@ from __future__ import annotations
 from typing import Optional
 
 
-def _num(key: str, label: str, default: str, minimum: Optional[float] = None, maximum: Optional[float] = None) -> dict:
+def _num(
+    key: str,
+    label: str,
+    default: str,
+    minimum: Optional[float] = None,
+    maximum: Optional[float] = None,
+    greater_than: Optional[str] = None,
+) -> dict:
     param: dict = {"key": key, "label": label, "type": "number", "default": default}
     if minimum is not None:
         param["min"] = minimum
     if maximum is not None:
         param["max"] = maximum
+    if greater_than is not None:
+        param["gt"] = greater_than
     return param
 
 
@@ -250,6 +259,17 @@ EFFECTS: list[dict] = [
         "parameters": [],
     },
     {
+        "name": "EFFECT_CUT_VIDEO",
+        "label": "Cut Video",
+        "description": "Cuts out the section between the start time (timeIni) and the end time (timeEnd) and returns the rest of the clip.",
+        "category": "time",
+        "target": "video",
+        "parameters": [
+            _num("timeIni", "Start time (s)", "0", minimum=0),
+            _num("timeEnd", "End time (s)", "5", minimum=0, greater_than="timeIni"),
+        ],
+    },
+    {
         "name": "EFFECT_GAMMA",
         "label": "Gamma Correction",
         "description": "Applies gamma correction to the clip.",
@@ -354,6 +374,14 @@ def resolve_parameters(effect_name: str, values: list[str]) -> list[str]:
                 raise ValueError(f"Parameter '{param['key']}' must be >= {minimum}.")
             if maximum is not None and num > maximum:
                 raise ValueError(f"Parameter '{param['key']}' must be <= {maximum}.")
+            gt_key = param.get("gt")
+            if gt_key is not None:
+                gt_index = next(
+                    (i for i, other in enumerate(effect.get("parameters", [])) if other.get("key") == gt_key),
+                    None,
+                )
+                if gt_index is not None and gt_index < len(result) and num <= float(result[gt_index]):
+                    raise ValueError(f"Parameter '{param['key']}' must be greater than '{gt_key}'.")
             result.append(str(raw))
         elif ptype == "select":
             options = [str(option) for option in param.get("options", [])]

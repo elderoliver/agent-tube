@@ -154,6 +154,32 @@ def _apply_black_white(clip, intensity: float):
     return clip.image_transform(blend)
 
 
+def _apply_cut_video(clip, time_ini: float, time_end: float):
+    """Remove the section between ``time_ini`` and ``time_end`` seconds from ``clip``.
+
+    Returns the full clip with that section cut out, using MoviePy v2
+    ``with_section_cut_out`` (the former ``cutout``): the content before
+    ``time_ini`` and after ``time_end`` is kept and joined, so the resulting
+    duration is ``duration - (time_end - time_ini)``. The attached audio and
+    mask are cut as well. ``time_end`` is clamped to the clip duration; a cut
+    that leaves nothing of the clip is rejected with a ``ValueError``.
+    """
+    if time_end <= time_ini:
+        raise ValueError("Parameter 'timeEnd' must be greater than 'timeIni'.")
+
+    duration = getattr(clip, "duration", None)
+    if duration is not None:
+        requested_end = time_end
+        time_end = min(time_end, duration)
+        if time_ini >= time_end or duration - (time_end - time_ini) <= 0:
+            raise ValueError(
+                "Cutting between 'timeIni' (%.2f s) and 'timeEnd' (%.2f s) leaves nothing of the clip (%.2f s)."
+                % (time_ini, requested_end, duration)
+            )
+
+    return clip.with_section_cut_out(time_ini, time_end)
+
+
 def apply_effect(clip, effect_name: str, params: list[str]):
     """Apply a single catalog effect to ``clip`` and return a new clip.
 
@@ -217,6 +243,8 @@ def apply_effect(clip, effect_name: str, params: list[str]):
         return clip.with_effects([vfx.Freeze(t=_to_float(values[0], 0), freeze_duration=1.0)])
     if name == "EFFECT_TIME_MIRROR":
         return clip.with_effects([vfx.TimeMirror()])
+    if name == "EFFECT_CUT_VIDEO":
+        return _apply_cut_video(clip, _to_float(values[0], 0), _to_float(values[1], 5))
     if name == "EFFECT_GAMMA":
         return clip.with_effects([vfx.GammaCorrection(_to_float(values[0], 1.0))])
     if name == "EFFECT_INVERT_COLORS":

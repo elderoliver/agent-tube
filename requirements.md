@@ -422,6 +422,7 @@ These effects are also available in the catalog and can be added by the user:
 - `EFFECT_MARGIN` → `vfx.Margin(size)` (parameter 1: size)
 - `EFFECT_FREEZE` → `vfx.Freeze(t)` (parameter 1: time)
 - `EFFECT_TIME_MIRROR` → `vfx.TimeMirror()`
+- `EFFECT_CUT_VIDEO` → `clip.with_section_cut_out(timeIni, timeEnd)` (parameter 1: timeIni seconds, default 0; parameter 2: timeEnd seconds, default 5, must be greater than timeIni; cuts that section out of the clip and returns the rest; timeEnd is clamped to the clip duration)
 - `EFFECT_GAMMA` → `vfx.GammaCorrection(gamma)` (parameter 1: gamma)
 - `EFFECT_INVERT_COLORS` → `vfx.InvertColors()`
 - `EFFECT_MULTIPLY_COLOR` → `vfx.MultiplyColor(factor)` (parameter 1: factor)
