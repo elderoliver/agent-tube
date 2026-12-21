@@ -30,9 +30,6 @@ PROMPT_VARIABLES = (
     "output_format",
 )
 
-# Human message sent after the saved system prompt.
-DEFAULT_HUMAN_INPUT = "Please suggest the tips now, following the instructions above."
-
 
 def _require_key(vendor: str) -> str:
     key = OPENAI_API_KEY if vendor == "openai" else DEEPSEEK_API_KEY
@@ -105,10 +102,10 @@ def build_agent(agent_record: dict, variables: dict[str, Any] | None = None) -> 
     """Build a LangChain Runnable from the prompt saved on the agent.
 
     ``agent_record`` is a ``tblAgent`` row (snake_case keys). The stored prompt
-    is the only system prompt used and must contain every placeholder listed in
-    :data:`PROMPT_VARIABLES`. When ``variables`` is provided, those placeholders
-    are filled immediately; otherwise the returned runnable expects them (plus
-    ``input``) at invoke time.
+    is the only message sent to the model and must contain every placeholder
+    listed in :data:`PROMPT_VARIABLES`. When ``variables`` is provided, those
+    placeholders are filled immediately; otherwise the returned runnable
+    expects them at invoke time.
     """
     prompt_text = agent_record.get("prompt") or ""
     validate_agent_prompt(prompt_text)
@@ -122,10 +119,8 @@ def build_agent(agent_record: dict, variables: dict[str, Any] | None = None) -> 
             "langchain-core is not installed.",
         ) from exc
 
-    prompt = ChatPromptTemplate.from_messages(
-        [("system", prompt_text), ("human", "{input}")]
-    )
-    allowed_variables = set(PROMPT_VARIABLES) | {"input"}
+    prompt = ChatPromptTemplate.from_messages([("system", prompt_text)])
+    allowed_variables = set(PROMPT_VARIABLES)
     unknown = sorted(name for name in prompt.input_variables if name not in allowed_variables)
     if unknown:
         placeholders = ", ".join(f"{{{name}}}" for name in unknown)
@@ -159,9 +154,8 @@ def _response_text(response: Any) -> str:
 def invoke_agent(
     agent_record: dict,
     variables: dict[str, Any],
-    human_input: str = DEFAULT_HUMAN_INPUT,
 ) -> str:
     """Invoke the saved agent with the prompt variables filled and return its text."""
     chain = build_agent(agent_record, variables)
-    response = chain.invoke({"input": human_input})
+    response = chain.invoke({})
     return _response_text(response).strip()
