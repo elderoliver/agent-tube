@@ -58,7 +58,8 @@ export class TemplateComponent implements OnInit {
     this.error = null;
     this.templateService.list().subscribe({
       next: (data) => {
-        this.templates = data;
+        // Only show templates that are not assigned to a project (project_id = null).
+        this.templates = data.filter((template) => template.projectId == null);
         this.loading = false;
       },
       error: (err) => {
