@@ -37,6 +37,13 @@ def _resource_or_404(conn, resource_id: int) -> dict:
     return row
 
 
+def _flag_or_none(value: Optional[int]) -> Optional[int]:
+    """Normalize a nullable 0/1 flag: ``None`` stays ``None``, truthy is 1, falsy is 0."""
+    if value is None:
+        return None
+    return 1 if value else 0
+
+
 def _validate_template_fields(
     name: str,
     duration: Optional[float],
@@ -44,8 +51,8 @@ def _validate_template_fields(
     transparency: Optional[int],
     size_x: Optional[int],
     size_y: Optional[int],
-    keep_audio,
-    keep_video,
+    keep_audio: Optional[int],
+    cut_video: Optional[int],
 ) -> dict:
     name = (name or "").strip()
     if not name:
@@ -68,8 +75,8 @@ def _validate_template_fields(
         "transparency": transparency,
         "size_x": size_x,
         "size_y": size_y,
-        "keep_audio": 1 if keep_audio else 0,
-        "keep_video": 1 if keep_video else 0,
+        "keep_audio": _flag_or_none(keep_audio),
+        "cut_video": _flag_or_none(cut_video),
     }
 
 
@@ -101,21 +108,20 @@ def _template_read(conn, row: dict) -> dict:
     return template.model_dump(by_alias=True)
 
 
-def _resolve_keep_video(
+def _resolve_cut_video(
     keep_video: Optional[int],
     cut_video: Optional[int],
-    default: int = 1,
-) -> int:
-    """Resolve the stored ``keep_video`` flag from ``keepVideo`` / ``cutVideo``.
+) -> Optional[int]:
+    """Resolve the stored ``cut_video`` flag from ``cutVideo`` / ``keepVideo``.
 
-    ``cutVideo`` is the inverse of ``keepVideo``: cutting the video means
-    ``keep_video = 0``.
+    ``keepVideo`` is the legacy inverse of ``cutVideo``: keeping the video means
+    ``cut_video = 0``. ``None`` means the option is not set (stored as NULL).
     """
-    if keep_video is not None:
-        return 1 if keep_video else 0
     if cut_video is not None:
-        return 0 if cut_video else 1
-    return default
+        return 1 if cut_video else 0
+    if keep_video is not None:
+        return 0 if keep_video else 1
+    return None
 
 
 def _validate_type(type_: str) -> str:
@@ -138,6 +144,37 @@ def _upload_size(upload_file: UploadFile) -> int:
     return size
 
 
+def _parse_optional_int(value: Optional[str], label: str) -> Optional[int]:
+    """Parse an optional multipart integer field; blank values mean ``null``."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        raise ApiError(400, "VALIDATION_ERROR", f"{label} must be an integer.")
+
+
+def _parse_optional_float(value: Optional[str], label: str) -> Optional[float]:
+    """Parse an optional multipart number field; blank values mean ``null``."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise ApiError(400, "VALIDATION_ERROR", f"{label} must be a number.")
+
+
+def _is_remote_url(value: Optional[str]) -> bool:
+    text = (value or "").strip().lower()
+    return text.startswith("http://") or text.startswith("https://")
+
+
 # --- Templates -----------------------------------------------------------------
 
 @router.get("/templates")
@@ -157,7 +194,7 @@ def create_template(payload: TemplateCreate, conn=Depends(get_db)) -> dict:
         payload.size_x,
         payload.size_y,
         payload.keep_audio,
-        _resolve_keep_video(payload.keep_video, payload.cut_video),
+        _resolve_cut_video(payload.keep_video, payload.cut_video),
     )
     template_id = template_dal.create(conn, fields, utc_now_iso())
     return {"data": _template_read(conn, template_dal.get_by_id(conn, template_id))}
@@ -172,9 +209,11 @@ def get_template(template_id: int, conn=Depends(get_db)) -> dict:
 @router.put("/templates/{template_id}")
 def update_template(template_id: int, payload: TemplateUpdate, conn=Depends(get_db)) -> dict:
     current = _template_or_404(conn, template_id)
-    data = payload.model_dump(exclude_unset=True, exclude_none=True)
-    if "keep_video" not in data and "cut_video" in data:
-        data["keep_video"] = _resolve_keep_video(None, data["cut_video"])
+    # Keep explicit nulls so nullable options can be reset to NULL.
+    data = payload.model_dump(exclude_unset=True)
+    cut_video = current["cut_video"]
+    if "cut_video" in data or "keep_video" in data:
+        cut_video = _resolve_cut_video(data.get("keep_video"), data.get("cut_video"))
     fields = _validate_template_fields(
         data.get("name", current["name"]),
         data.get("duration", current["duration"]),
@@ -183,7 +222,7 @@ def update_template(template_id: int, payload: TemplateUpdate, conn=Depends(get_
         data.get("size_x", current["size_x"]),
         data.get("size_y", current["size_y"]),
         data.get("keep_audio", current["keep_audio"]),
-        data.get("keep_video", current["keep_video"]),
+        cut_video,
     )
     row = template_dal.update(conn, template_id, fields)
     return {"data": _template_read(conn, row)}
@@ -228,53 +267,56 @@ def create_resource(
     type: str = Form(...),
     prompt: Optional[str] = Form(None),
     url: Optional[str] = Form(None),
-    size_x: Optional[int] = Form(None, alias="sizeX"),
-    size_y: Optional[int] = Form(None, alias="sizeY"),
-    position_x: Optional[float] = Form(None, alias="positionX"),
-    position_y: Optional[float] = Form(None, alias="positionY"),
-    sort_order: int = Form(0, alias="sortOrder"),
+    size_x: Optional[str] = Form(None, alias="sizeX"),
+    size_y: Optional[str] = Form(None, alias="sizeY"),
+    position_x: Optional[str] = Form(None, alias="positionX"),
+    position_y: Optional[str] = Form(None, alias="positionY"),
+    sort_order: Optional[str] = Form(None, alias="sortOrder"),
     file: Optional[UploadFile] = File(None),
     conn=Depends(get_db),
 ) -> dict:
     _template_or_404(conn, template_id)
     type_ = _validate_type(type)
-    if sort_order < 0:
+    size_x_value = _parse_optional_int(size_x, "Size X")
+    size_y_value = _parse_optional_int(size_y, "Size Y")
+    position_x_value = _parse_optional_float(position_x, "Position X")
+    position_y_value = _parse_optional_float(position_y, "Position Y")
+    sort_order_value = _parse_optional_int(sort_order, "sortOrder")
+    if sort_order_value is not None and sort_order_value < 0:
         raise ApiError(400, "VALIDATION_ERROR", "sortOrder must be >= 0.")
-    if size_x is not None and size_x <= 0:
+    if size_x_value is not None and size_x_value <= 0:
         raise ApiError(400, "VALIDATION_ERROR", "Size X must be a positive integer.")
-    if size_y is not None and size_y <= 0:
+    if size_y_value is not None and size_y_value <= 0:
         raise ApiError(400, "VALIDATION_ERROR", "Size Y must be a positive integer.")
 
+    # prompt and file_path are nullable: omitted or blank values store NULL.
+    prompt_value = (prompt or "").strip() or None
     file_path: Optional[str] = None
-    if type_ in _PROMPT_TYPES:
-        prompt = (prompt or "").strip()
-        if not prompt:
-            raise ApiError(400, "VALIDATION_ERROR", "Prompt is required for PROMPT_* resources.")
-    else:
+    if type_ in _FILE_TYPES:
         has_file = file is not None and bool(file.filename)
         has_url = bool((url or "").strip())
-        if has_file == has_url:
-            raise ApiError(400, "VALIDATION_ERROR", "Provide exactly one of file or url.")
+        if has_file and has_url:
+            raise ApiError(400, "VALIDATION_ERROR", "Provide at most one of file or url.")
         if has_file:
             if not _ext_ok(type_, file.filename):
                 raise ApiError(400, "INVALID_FILE_TYPE", "File extension does not match the resource type.")
             if _upload_size(file) > MAX_UPLOAD_SIZE_BYTES:
                 raise ApiError(400, "FILE_TOO_LARGE", "File exceeds the maximum allowed size.")
             file_path = storage_service.save_template_resource_file(template_id, file)
-        else:
+        elif has_url:
             file_path = (url or "").strip()
 
     resource_id = resource_dal.create(
         conn,
         template_id,
         type_,
-        prompt,
+        prompt_value,
         file_path,
-        size_x,
-        size_y,
-        position_x,
-        position_y,
-        sort_order,
+        size_x_value,
+        size_y_value,
+        position_x_value,
+        position_y_value,
+        sort_order_value,
         utc_now_iso(),
     )
     row = resource_dal.get_by_id(conn, resource_id)
@@ -287,38 +329,42 @@ def update_resource(
     type: Optional[str] = Form(None),
     prompt: Optional[str] = Form(None),
     url: Optional[str] = Form(None),
-    size_x: Optional[int] = Form(None, alias="sizeX"),
-    size_y: Optional[int] = Form(None, alias="sizeY"),
-    position_x: Optional[float] = Form(None, alias="positionX"),
-    position_y: Optional[float] = Form(None, alias="positionY"),
-    sort_order: Optional[int] = Form(None, alias="sortOrder"),
+    size_x: Optional[str] = Form(None, alias="sizeX"),
+    size_y: Optional[str] = Form(None, alias="sizeY"),
+    position_x: Optional[str] = Form(None, alias="positionX"),
+    position_y: Optional[str] = Form(None, alias="positionY"),
+    sort_order: Optional[str] = Form(None, alias="sortOrder"),
     file: Optional[UploadFile] = File(None),
     conn=Depends(get_db),
 ) -> dict:
     current = _resource_or_404(conn, resource_id)
     type_ = _validate_type(type) if type is not None else current["type"]
 
+    # Only fields present in the request are updated; blank values store NULL.
     fields: dict = {}
     if type is not None:
         fields["type"] = type_
     if prompt is not None:
-        fields["prompt"] = prompt
+        fields["prompt"] = prompt.strip() or None
     if size_x is not None:
-        if size_x <= 0:
+        size_x_value = _parse_optional_int(size_x, "Size X")
+        if size_x_value is not None and size_x_value <= 0:
             raise ApiError(400, "VALIDATION_ERROR", "Size X must be a positive integer.")
-        fields["size_x"] = size_x
+        fields["size_x"] = size_x_value
     if size_y is not None:
-        if size_y <= 0:
+        size_y_value = _parse_optional_int(size_y, "Size Y")
+        if size_y_value is not None and size_y_value <= 0:
             raise ApiError(400, "VALIDATION_ERROR", "Size Y must be a positive integer.")
-        fields["size_y"] = size_y
+        fields["size_y"] = size_y_value
     if position_x is not None:
-        fields["position_x"] = position_x
+        fields["position_x"] = _parse_optional_float(position_x, "Position X")
     if position_y is not None:
-        fields["position_y"] = position_y
+        fields["position_y"] = _parse_optional_float(position_y, "Position Y")
     if sort_order is not None:
-        if sort_order < 0:
+        sort_order_value = _parse_optional_int(sort_order, "sortOrder")
+        if sort_order_value is not None and sort_order_value < 0:
             raise ApiError(400, "VALIDATION_ERROR", "sortOrder must be >= 0.")
-        fields["sort_order"] = sort_order
+        fields["sort_order"] = sort_order_value
 
     has_file = file is not None and bool(file.filename)
     has_url = bool((url or "").strip())
@@ -338,14 +384,14 @@ def update_resource(
         if type_ in _PROMPT_TYPES:
             raise ApiError(400, "VALIDATION_ERROR", "URL is not allowed for PROMPT_* resources.")
         fields["file_path"] = (url or "").strip()
+    elif url is not None and type_ in _FILE_TYPES and _is_remote_url(current["file_path"]):
+        # Clearing the URL field resets a URL-backed file path to NULL.
+        fields["file_path"] = None
 
-    if type_ in _PROMPT_TYPES:
-        if "file_path" not in fields and current["file_path"]:
-            storage_service.delete_template_resource_file(current["file_path"])
-            fields["file_path"] = None
-        effective_prompt = fields.get("prompt", current["prompt"])
-        if not (effective_prompt or "").strip():
-            raise ApiError(400, "VALIDATION_ERROR", "Prompt is required for PROMPT_* resources.")
+    if type_ in _PROMPT_TYPES and "file_path" not in fields and current["file_path"]:
+        # Prompt resources never keep a file path.
+        storage_service.delete_template_resource_file(current["file_path"])
+        fields["file_path"] = None
 
     row = resource_dal.update(conn, resource_id, fields)
     return {"data": ResourceRead.model_validate(row).model_dump(by_alias=True)}

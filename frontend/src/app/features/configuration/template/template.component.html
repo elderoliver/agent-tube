@@ -28,16 +28,16 @@
       <mat-card-header>
         <mat-card-title>{{ t.name }}</mat-card-title>
         <mat-card-subtitle>
-          Duration {{ t.duration ?? '—' }}s · Transparency {{ t.transparency }}%
+          Duration {{ durationLabel(t) }} · Transparency {{ t.transparency }}%
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
         <p *ngIf="t.prompt" class="prompt-text">{{ t.prompt }}</p>
         <p class="meta">
-          <span>Size X: {{ t.sizeX ?? '—' }}</span>
-          <span>Size Y: {{ t.sizeY ?? '—' }}</span>
-          <span>Keep audio: {{ t.keepAudio ? 'Yes' : 'No' }}</span>
-          <span>Cut video: {{ cutsVideo(t) ? 'Yes' : 'No' }}</span>
+          <span [class.unset]="t.sizeX == null">Size X: {{ optionalLabel(t.sizeX) }}</span>
+          <span [class.unset]="t.sizeY == null">Size Y: {{ optionalLabel(t.sizeY) }}</span>
+          <span [class.unset]="keepsAudio(t) === null">Keep audio: {{ flagLabel(keepsAudio(t)) }}</span>
+          <span [class.unset]="cutsVideo(t) === null">Cut video: {{ flagLabel(cutsVideo(t)) }}</span>
         </p>
         <mat-chip-set>
           <mat-chip>{{ t.resourceCount ?? 0 }} resources</mat-chip>

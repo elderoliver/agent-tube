@@ -14,7 +14,7 @@ _COLUMNS = [
     "size_x",
     "size_y",
     "keep_audio",
-    "keep_video",
+    "cut_video",
 ]
 _UPDATABLE_COLUMNS = list(_COLUMNS)
 

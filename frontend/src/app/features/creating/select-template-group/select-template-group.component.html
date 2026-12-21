@@ -78,7 +78,7 @@
             <div class="template-info">
               <span class="template-name">{{ template.name }}</span>
               <span class="template-meta">
-                Duration {{ template.duration ?? '—' }}s ·
+                Duration {{ durationLabel(template) }} ·
                 {{ template.resourceCount ?? template.resources?.length ?? 0 }} resources ·
                 {{ template.effectCount ?? template.effects?.length ?? 0 }} effects
               </span>

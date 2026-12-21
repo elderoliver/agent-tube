@@ -268,8 +268,8 @@ Stores pre-edit (type 1) and edit (type 2) templates.
 | transparency | INTEGER | NOT NULL DEFAULT 100; CHECK(transparency BETWEEN 0 AND 100)|
 | size_x       | INTEGER | NULL; width in pixels                                      |
 | size_y       | INTEGER | NULL; height in pixels                                     |
-| keep_audio   | INTEGER | NOT NULL DEFAULT 1; 0/1 boolean                            |
-| keep_video   | INTEGER | NOT NULL DEFAULT 1; 0/1 boolean                            |
+| keep_audio   | INTEGER | NULL; 0/1 boolean; NULL = not set (agent decides)          |
+| cut_video    | INTEGER | NULL; 0/1 boolean (1 = cut the video, 0 = keep it); NULL = not set (agent decides) |
 | created_at   | TEXT    | NOT NULL                                                   |
 | updated_at   | TEXT    | NOT NULL                                                   |
 
@@ -289,7 +289,7 @@ Stores resources attached to a template.
 | size_y      | INTEGER | NULL; display height in pixels                                 |
 | position_x  | REAL    | NULL; X position (pixels or 0..1 relative)                     |
 | position_y  | REAL    | NULL; Y position (pixels or 0..1 relative)                     |
-| sort_order  | INTEGER | NOT NULL DEFAULT 0                                             |
+| sort_order  | INTEGER | NULL; display ordering; NULL = not set                         |
 | created_at  | TEXT    | NOT NULL                                                       |
 | updated_at  | TEXT    | NOT NULL                                                       |
 
@@ -868,17 +868,27 @@ Business rules:
 - Template name is required.
 - Template type is required: 1 (pre-editing) or 2 (editing).
 - `transparency` is an integer 0..100 (default 100).
-- `duration` is optional (seconds, positive number).
-- `sizeX` / `sizeY` are optional positive integers.
-- `keepAudio` and `keepVideo` are booleans (default true).
-- `cutVideo` is the inverse of `keepVideo` (1 = video is cut, 0 = video is kept).
-  The API accepts either flag and exposes `cutVideo` alongside `keepVideo`.
-- A template resource has a type from the allowed list.
-  - `IMAGE`: requires an uploaded image file or a URL.
-  - `VIDEO`: requires an uploaded video file or a URL.
-  - `AUDIO`: requires an uploaded audio file or a URL.
-  - `PROMPT_VIDEO`: requires a prompt text; resolved later via SerpAPI.
-  - `PROMPT_AUDIO`: requires a prompt text; resolved later via SerpAPI.
+- `duration` is optional (seconds, positive number). `NULL` = not set.
+- `sizeX` / `sizeY` are optional positive integers. `NULL` = not set.
+- `keepAudio` is a tri-state flag: `1` = keep audio, `0` = drop audio,
+  `NULL` = not set (the agent decides).
+- `cutVideo` is a tri-state flag stored as the source of truth: `1` = cut the
+  video, `0` = keep the video, `NULL` = not set (the agent decides).
+  `keepVideo` is the computed inverse of `cutVideo` (`1 - cutVideo`, or `NULL`);
+  the API still accepts `keepVideo` on write for backwards compatibility and
+  always exposes both `cutVideo` and `keepVideo`.
+- Optional template fields are cleared by explicitly sending `null`; omitting a
+  field in `PUT /api/templates/{templateId}` leaves it unchanged.
+- A template resource has a type from the allowed list. Every other resource
+  field (`prompt`, `filePath`, `sizeX`, `sizeY`, `positionX`, `positionY`,
+  `sortOrder`) is optional and stored as `NULL` when not set.
+  - `IMAGE`: file/URL is optional; when set, at most one of file or URL.
+  - `VIDEO`: file/URL is optional; when set, at most one of file or URL.
+  - `AUDIO`: file/URL is optional; when set, at most one of file or URL.
+  - `PROMPT_VIDEO`: prompt text is optional; resolved later via SerpAPI.
+  - `PROMPT_AUDIO`: prompt text is optional; resolved later via SerpAPI.
+  - `sortOrder` is an optional integer >= 0; resources are listed ascending
+    with `NULL` sort orders last.
 - Template resources are uploaded and stored under
   `data/assets/templates/{templateId}/`.
 
@@ -904,11 +914,11 @@ Requirements:
 
 Files and responsibilities:
 - `app/models/template.py` — Pydantic schemas:
-  - `TemplateCreate { name, type, duration?, prompt, transparency?, sizeX?, sizeY?, keepAudio?, keepVideo?, cutVideo? }`
-  - `TemplateUpdate` (all optional)
-  - `TemplateRead` (template + nested `resources` and `effects` arrays)
+  - `TemplateCreate { name, type, duration?, prompt?, transparency?, sizeX?, sizeY?, keepAudio?, keepVideo?, cutVideo? }` — the optional fields are nullable (`null` = not set)
+  - `TemplateUpdate` (all optional, nullable; omitted fields stay unchanged)
+  - `TemplateRead` (template + nested `resources` and `effects` arrays; exposes `keepAudio`, `cutVideo` and computed `keepVideo`)
 - `app/models/resource.py`:
-  - `ResourceCreate { type, prompt?, url?, sizeX?, sizeY?, positionX?, positionY?, sortOrder? }` (file uploaded separately as multipart)
+  - `ResourceCreate { type, prompt?, url?, sizeX?, sizeY?, positionX?, positionY?, sortOrder? }` (all nullable; file uploaded separately as multipart)
   - `ResourceUpdate`
   - `ResourceRead`
 - `app/dal/template_dal.py` — template CRUD with nested resource/effect loading.
@@ -941,10 +951,13 @@ Validation rules:
 - `duration` > 0 when provided.
 - `sizeX`/`sizeY` positive integers when provided.
 - Resource type in allowed list.
-- Resource type IMAGE/VIDEO/AUDIO must have either `file` or `url` (exactly one
-  source on create).
-- Resource type PROMPT_VIDEO/PROMPT_AUDIO must have non-empty `prompt` and no
-  required file.
+- Resource type IMAGE/VIDEO/AUDIO may have neither `file` nor `url`; when a
+  source is given it must be at most one of `file` or `url` (not both).
+- Resource type PROMPT_VIDEO/PROMPT_AUDIO `prompt` is optional and no file is
+  required.
+- Numeric resource fields (`sizeX`, `sizeY`, `positionX`, `positionY`,
+  `sortOrder`) are optional; blank form values are stored as `NULL`;
+  `sortOrder` must be >= 0 when provided.
 - Uploaded file extension must match the declared type.
 
 Error handling:
@@ -961,15 +974,18 @@ Files and responsibilities:
 - `features/configuration/template/template.component.ts` (`template-component`):
   - Tabs or filter for Pre-editing (type 1) and Editing (type 2).
   - List of templates: name, type badge, duration, transparency, prompt, size X,
-    size Y, keep audio, cut video, resource count, effect count.
+    size Y, keep audio, cut video, resource count, effect count. Unset optional
+    values render as "Not set".
   - Add/Edit/Delete template.
   - "Add to Group" action per template → opens group picker dialog → calls
     `POST /api/groups/{groupId}/items` (completes Step 3 flow).
   - Clicking a template navigates to its resource/effect detail.
 - `features/configuration/template/template-form.component.ts`:
-  - Fields: Name, Type radio (Pre-editing/Editing), Duration (number),
-    Prompt (textarea), Transparency (slider 0-100), Size X, Size Y,
-    Keep Audio (toggle), Cut Video (toggle — stored as the inverse `keepVideo`).
+  - Fields: Name, Type radio (Pre-editing/Editing), Duration (number, optional),
+    Prompt (textarea), Transparency (slider 0-100), Size X, Size Y (optional),
+    Keep Audio (tri-state select: Not set / Yes / No), Cut Video (tri-state
+    select: Not set / Yes / No — stored as `cutVideo`).
+  - Optional fields send `null` when "Not set"/blank so the backend clears them.
   - Client-side validation matching backend rules.
 - `features/configuration/template/template-resource.component.ts`
   (`template-resource` component):
@@ -981,7 +997,8 @@ Files and responsibilities:
     - If IMAGE/VIDEO/AUDIO: file upload input + OR URL text field.
     - If PROMPT_VIDEO/PROMPT_AUDIO: prompt textarea with help text "Resolved via
       SerpAPI search during the editing process".
-    - Size X / Size Y / Position X / Position Y numeric inputs.
+    - Size X / Size Y / Position X / Position Y / Sort Order numeric inputs
+      (all optional; blank = NULL).
   - Upload progress indicator for file uploads.
 - Routes:
   - `/configuration/templates`
@@ -1667,9 +1684,12 @@ Workflow (backend):
 2. Load the project's **editing templates (type 2)** from `tblProjectTemplate`
    / `tblTemplate`, including each template's:
    - `id`, `name`, `prompt`, `duration`, `transparency`, `size_x`, `size_y`,
-     `keep_audio`, `keep_video`
-   - nested `resources` (type, prompt, file path, size, position)
+     `keep_audio`, `cut_video`
+   - nested `resources` (type, prompt, file path, size, position, sort order)
    - nested `effects`
+   - Optional template/resource fields may be `NULL`; the catalog entry omits or
+     nulls them and the agent decides the value in the plan (e.g. `duration`,
+     `size_x`, `size_y`, `keep_audio`, `cut_video`).
 3. Build the LangChain prompt:
    - system prompt = `tblAgent.prompt` + global instructions
    - user payload = video metadata, sentence segments with timestamps,

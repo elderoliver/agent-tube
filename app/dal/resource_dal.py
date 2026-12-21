@@ -27,7 +27,7 @@ def create(
     size_y: int | None,
     position_x: float | None,
     position_y: float | None,
-    sort_order: int,
+    sort_order: int | None,
     now: str,
 ) -> int:
     cur = conn.execute(
@@ -47,9 +47,10 @@ def get_by_id(conn: sqlite3.Connection, resource_id: int) -> dict | None:
 
 
 def list_by_template(conn: sqlite3.Connection, template_id: int) -> list[dict]:
+    # sort_order is nullable: resources without an order are listed last.
     rows = conn.execute(
         "SELECT * FROM tblTemplateResource WHERE template_id = ? "
-        "ORDER BY sort_order ASC, id ASC",
+        "ORDER BY sort_order IS NULL, sort_order ASC, id ASC",
         (template_id,),
     ).fetchall()
     return [dict(row) for row in rows]

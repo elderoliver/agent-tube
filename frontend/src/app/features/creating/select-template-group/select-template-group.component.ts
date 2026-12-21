@@ -7,7 +7,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TemplateGroup } from '../../../core/models/group';
-import { Template } from '../../../core/models/template';
+import { Template, durationLabel } from '../../../core/models/template';
 import { Project } from '../../../core/models/project';
 import { GroupService } from '../../../core/services/group.service';
 import { ProjectService } from '../../../core/services/project.service';
@@ -47,6 +47,8 @@ export class SelectTemplateGroupComponent implements OnInit {
   templatesError: string | null = null;
 
   selectedTemplateIds = new Set<number>();
+
+  durationLabel = durationLabel;
 
   constructor(
     private groupService: GroupService,

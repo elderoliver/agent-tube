@@ -8,7 +8,14 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Template, templateCutsVideo } from '../../../core/models/template';
+import {
+  OptionalFlag,
+  Template,
+  flagLabel,
+  optionalLabel,
+  templateCutsVideo,
+  templateKeepsAudio,
+} from '../../../core/models/template';
 import { TemplateResource, isUrl } from '../../../core/models/resource';
 import { AppliedEffect, EffectDefinition, effectLabel } from '../../../core/models/effect';
 import { TemplateService } from '../../../core/services/template.service';
@@ -88,8 +95,15 @@ export class TemplateResourceComponent implements OnInit {
     });
   }
 
-  cutsVideo(): boolean {
-    return this.template ? templateCutsVideo(this.template) : false;
+  flagLabel = flagLabel;
+  optionalLabel = optionalLabel;
+
+  cutsVideo(): OptionalFlag {
+    return this.template ? templateCutsVideo(this.template) : null;
+  }
+
+  keepsAudio(): OptionalFlag {
+    return this.template ? templateKeepsAudio(this.template) : null;
   }
 
   isUrl(value: string | null | undefined): boolean {

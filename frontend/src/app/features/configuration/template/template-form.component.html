@@ -13,7 +13,8 @@
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Duration (seconds)</mat-label>
-      <input matInput type="number" min="0" step="0.1" formControlName="duration" placeholder="Optional" />
+      <input matInput type="number" min="0.1" step="0.1" formControlName="duration" placeholder="Optional" />
+      <mat-hint>Optional — leave empty and the agent decides.</mat-hint>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full-width">
@@ -33,22 +34,30 @@
       <mat-form-field appearance="outline">
         <mat-label>Size X (px)</mat-label>
         <input matInput type="number" min="1" formControlName="sizeX" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Size Y (px)</mat-label>
         <input matInput type="number" min="1" formControlName="sizeY" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
       </mat-form-field>
     </div>
 
-    <div class="toggles">
-      <mat-slide-toggle
-        [checked]="form.get('keepAudio')?.value"
-        (change)="form.get('keepAudio')?.setValue($event.checked)"
-      >Keep audio</mat-slide-toggle>
-      <mat-slide-toggle
-        [checked]="form.get('cutVideo')?.value"
-        (change)="form.get('cutVideo')?.setValue($event.checked)"
-      >Cut video</mat-slide-toggle>
+    <div class="two-col flags">
+      <mat-form-field appearance="outline">
+        <mat-label>Keep audio</mat-label>
+        <mat-select formControlName="keepAudio" [canSelectNullableOptions]="true">
+          <mat-option *ngFor="let opt of keepAudioOptions" [value]="opt.value">{{ opt.label }}</mat-option>
+        </mat-select>
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Cut video</mat-label>
+        <mat-select formControlName="cutVideo" [canSelectNullableOptions]="true">
+          <mat-option *ngFor="let opt of cutVideoOptions" [value]="opt.value">{{ opt.label }}</mat-option>
+        </mat-select>
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
     </div>
 
     <div class="error-text" *ngIf="serverError">{{ serverError }}</div>

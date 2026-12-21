@@ -7,10 +7,10 @@
       <h1>{{ template?.name || 'Template' }}</h1>
       <p class="prompt-text" *ngIf="template?.prompt">{{ template?.prompt }}</p>
       <p class="meta" *ngIf="template">
-        <span>Size X: {{ template.sizeX ?? '—' }}</span>
-        <span>Size Y: {{ template.sizeY ?? '—' }}</span>
-        <span>Keep audio: {{ template.keepAudio ? 'Yes' : 'No' }}</span>
-        <span>Cut video: {{ cutsVideo() ? 'Yes' : 'No' }}</span>
+        <span [class.unset]="template.sizeX == null">Size X: {{ optionalLabel(template.sizeX) }}</span>
+        <span [class.unset]="template.sizeY == null">Size Y: {{ optionalLabel(template.sizeY) }}</span>
+        <span [class.unset]="keepsAudio() === null">Keep audio: {{ flagLabel(keepsAudio()) }}</span>
+        <span [class.unset]="cutsVideo() === null">Cut video: {{ flagLabel(cutsVideo()) }}</span>
       </p>
     </div>
     <div class="header-actions">
@@ -80,9 +80,12 @@
               <mat-chip>{{ r.type }}</mat-chip>
             </mat-chip-set>
             <p *ngIf="r.prompt" class="prompt-text">{{ r.prompt }}</p>
-            <p class="meta" *ngIf="r.sizeX || r.sizeY || r.positionX != null || r.positionY != null">
-              <span *ngIf="r.sizeX || r.sizeY">{{ r.sizeX ?? '—' }} × {{ r.sizeY ?? '—' }}</span>
-              <span *ngIf="r.positionX != null || r.positionY != null"> at ({{ r.positionX ?? 0 }}, {{ r.positionY ?? 0 }})</span>
+            <p class="meta">
+              <span [class.unset]="r.sizeX == null">Size X: {{ optionalLabel(r.sizeX) }}</span>
+              <span [class.unset]="r.sizeY == null">Size Y: {{ optionalLabel(r.sizeY) }}</span>
+              <span [class.unset]="r.positionX == null">Position X: {{ optionalLabel(r.positionX) }}</span>
+              <span [class.unset]="r.positionY == null">Position Y: {{ optionalLabel(r.positionY) }}</span>
+              <span [class.unset]="r.sortOrder == null">Sort order: {{ optionalLabel(r.sortOrder) }}</span>
             </p>
             <p class="meta file-path" *ngIf="r.filePath && !isUrl(r.filePath)" [title]="r.filePath">{{ fileName(r) }}</p>
             <div class="resource-effects">

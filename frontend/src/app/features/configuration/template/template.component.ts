@@ -7,7 +7,15 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Template, templateCutsVideo } from '../../../core/models/template';
+import {
+  OptionalFlag,
+  Template,
+  durationLabel,
+  flagLabel,
+  optionalLabel,
+  templateCutsVideo,
+  templateKeepsAudio,
+} from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
@@ -61,8 +69,16 @@ export class TemplateComponent implements OnInit {
     });
   }
 
-  cutsVideo(template: Template): boolean {
+  durationLabel = durationLabel;
+  optionalLabel = optionalLabel;
+  flagLabel = flagLabel;
+
+  cutsVideo(template: Template): OptionalFlag {
     return templateCutsVideo(template);
+  }
+
+  keepsAudio(template: Template): OptionalFlag {
+    return templateKeepsAudio(template);
   }
 
   openCreate(): void {

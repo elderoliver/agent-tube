@@ -5,14 +5,24 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Template, templateCutsVideo } from '../../../core/models/template';
+import {
+  OptionalFlag,
+  Template,
+  templateCutsVideo,
+  templateKeepsAudio,
+} from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
 export interface TemplateFormData {
   template: Template | null;
+}
+
+export interface FlagOption {
+  value: OptionalFlag;
+  label: string;
 }
 
 @Component({
@@ -24,8 +34,8 @@ export interface TemplateFormData {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatSliderModule,
-    MatSlideToggleModule,
   ],
   templateUrl: './template-form.component.html',
   styleUrls: ['./template-form.component.scss'],
@@ -34,6 +44,18 @@ export class TemplateFormComponent {
   form: FormGroup;
   loading = false;
   serverError: string | null = null;
+
+  readonly keepAudioOptions: FlagOption[] = [
+    { value: null, label: 'Not set (agent decides)' },
+    { value: 1, label: 'Keep audio' },
+    { value: 0, label: 'Remove audio' },
+  ];
+
+  readonly cutVideoOptions: FlagOption[] = [
+    { value: null, label: 'Not set (agent decides)' },
+    { value: 1, label: 'Cut video' },
+    { value: 0, label: 'Keep video' },
+  ];
 
   constructor(
     private fb: FormBuilder,
@@ -49,8 +71,8 @@ export class TemplateFormComponent {
       transparency: [100],
       sizeX: [null],
       sizeY: [null],
-      keepAudio: [true],
-      cutVideo: [false],
+      keepAudio: [null as OptionalFlag],
+      cutVideo: [null as OptionalFlag],
     });
     if (data?.template) {
       this.populate(data.template);
@@ -64,12 +86,12 @@ export class TemplateFormComponent {
   populate(t: Template): void {
     this.form.patchValue({
       name: t.name,
-      duration: t.duration,
+      duration: t.duration ?? null,
       prompt: t.prompt,
       transparency: t.transparency,
-      sizeX: t.sizeX,
-      sizeY: t.sizeY,
-      keepAudio: !!t.keepAudio,
+      sizeX: t.sizeX ?? null,
+      sizeY: t.sizeY ?? null,
+      keepAudio: templateKeepsAudio(t),
       cutVideo: templateCutsVideo(t),
     });
   }
@@ -85,6 +107,14 @@ export class TemplateFormComponent {
     return Number.isNaN(n) ? null : n;
   }
 
+  /** Normalises a tri-state select value to 0, 1 or null (not set). */
+  private toFlag(v: unknown): OptionalFlag {
+    if (v === null || v === undefined || v === '') {
+      return null;
+    }
+    return Number(v) ? 1 : 0;
+  }
+
   save(): void {
     this.form.markAllAsTouched();
     this.serverError = null;
@@ -92,16 +122,15 @@ export class TemplateFormComponent {
       return;
     }
     const v = this.form.value;
-    const payload = {
+    const payload: Partial<Template> = {
       name: (v.name as string).trim(),
       duration: this.toNumber(v.duration),
       prompt: (v.prompt ?? '').trim(),
       transparency: v.transparency,
       sizeX: this.toNumber(v.sizeX),
       sizeY: this.toNumber(v.sizeY),
-      keepAudio: v.keepAudio ? 1 : 0,
-      keepVideo: v.cutVideo ? 0 : 1,
-      cutVideo: v.cutVideo ? 1 : 0,
+      keepAudio: this.toFlag(v.keepAudio),
+      cutVideo: this.toFlag(v.cutVideo),
     };
     this.loading = true;
     const request = this.isEdit

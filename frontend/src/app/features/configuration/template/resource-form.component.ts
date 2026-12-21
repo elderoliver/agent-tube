@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RESOURCE_TYPES, TemplateResource, isFileType, isPromptType } from '../../../core/models/resource';
+import { RESOURCE_TYPES, TemplateResource, isFileType, isPromptType, isUrl } from '../../../core/models/resource';
 import { ResourceService } from '../../../core/services/resource.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -54,6 +54,7 @@ export class ResourceFormComponent {
       sizeY: [null],
       positionX: [null],
       positionY: [null],
+      sortOrder: [null],
     });
     if (data?.resource) {
       this.populate(data.resource);
@@ -79,13 +80,14 @@ export class ResourceFormComponent {
   populate(r: TemplateResource): void {
     this.form.patchValue({
       type: r.type,
-      prompt: r.prompt,
-      sizeX: r.sizeX,
-      sizeY: r.sizeY,
-      positionX: r.positionX,
-      positionY: r.positionY,
+      prompt: r.prompt ?? '',
+      sizeX: r.sizeX ?? null,
+      sizeY: r.sizeY ?? null,
+      positionX: r.positionX ?? null,
+      positionY: r.positionY ?? null,
+      sortOrder: r.sortOrder ?? null,
     });
-    if (r.filePath && (r.filePath.startsWith('http://') || r.filePath.startsWith('https://'))) {
+    if (r.filePath && isUrl(r.filePath)) {
       this.form.patchValue({ url: r.filePath });
     }
   }
@@ -95,28 +97,18 @@ export class ResourceFormComponent {
     this.selectedFile = input.files?.length ? input.files[0] : null;
   }
 
-  private appendNum(fd: FormData, key: string, value: unknown): void {
-    if (value !== null && value !== undefined && value !== '') {
-      fd.append(key, String(value));
-    }
+  /** Always sends the field so a cleared input stores NULL on the server. */
+  private appendValue(fd: FormData, key: string, value: unknown): void {
+    fd.append(key, value === null || value === undefined ? '' : String(value));
   }
 
   save(): void {
     this.serverError = null;
     const type = this.type;
-    if (this.promptType) {
-      if (!(this.form.value.prompt || '').trim()) {
-        this.serverError = 'Prompt is required.';
-        return;
-      }
-    } else {
+    if (this.fileType) {
       const hasFile = !!this.selectedFile;
       const hasUrl = !!(this.form.value.url || '').trim();
-      if (!this.isEdit && hasFile === hasUrl) {
-        this.serverError = 'Provide exactly one of file or URL.';
-        return;
-      }
-      if (this.isEdit && hasFile && hasUrl) {
+      if (hasFile && hasUrl) {
         this.serverError = 'Provide at most one of file or URL.';
         return;
       }
@@ -124,18 +116,17 @@ export class ResourceFormComponent {
 
     const fd = new FormData();
     fd.append('type', type);
-    const prompt = (this.form.value.prompt || '').trim();
-    if (prompt) {
-      fd.append('prompt', prompt);
+    // prompt, file_path and the numeric fields are all optional/nullable; empty
+    // values are sent as blank strings so the server stores NULL.
+    fd.append('prompt', (this.form.value.prompt || '').trim());
+    if (this.fileType) {
+      fd.append('url', (this.form.value.url || '').trim());
     }
-    const url = (this.form.value.url || '').trim();
-    if (url) {
-      fd.append('url', url);
-    }
-    this.appendNum(fd, 'sizeX', this.form.value.sizeX);
-    this.appendNum(fd, 'sizeY', this.form.value.sizeY);
-    this.appendNum(fd, 'positionX', this.form.value.positionX);
-    this.appendNum(fd, 'positionY', this.form.value.positionY);
+    this.appendValue(fd, 'sizeX', this.form.value.sizeX);
+    this.appendValue(fd, 'sizeY', this.form.value.sizeY);
+    this.appendValue(fd, 'positionX', this.form.value.positionX);
+    this.appendValue(fd, 'positionY', this.form.value.positionY);
+    this.appendValue(fd, 'sortOrder', this.form.value.sortOrder);
     if (this.selectedFile) {
       fd.append('file', this.selectedFile, this.selectedFile.name);
     }

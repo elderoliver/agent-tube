@@ -344,6 +344,43 @@ ALTER TABLE tblTemplate DROP COLUMN type;
 ALTER TABLE tblProjectTemplate DROP COLUMN phase;
 """
 
+_MIGRATION_010 = """
+-- Template option fields become nullable so a template can leave them unset
+-- (the editing agent then decides). duration, prompt, size_x and size_y are
+-- already nullable.
+--
+-- The rebuild below is wrapped in a single transaction so a failure halfway
+-- through never leaves orphan ``*_new`` columns behind.
+BEGIN;
+
+-- keep_audio: drop NOT NULL DEFAULT 1, preserving existing 0/1 values.
+ALTER TABLE tblTemplate ADD COLUMN keep_audio_new INTEGER;
+UPDATE tblTemplate SET keep_audio_new = keep_audio;
+ALTER TABLE tblTemplate DROP COLUMN keep_audio;
+ALTER TABLE tblTemplate RENAME COLUMN keep_audio_new TO keep_audio;
+
+-- keep_video is replaced by its inverse cut_video (1 = cut, 0 = keep, NULL =
+-- not set). Existing rows are converted so the meaning is preserved.
+ALTER TABLE tblTemplate ADD COLUMN cut_video INTEGER;
+UPDATE tblTemplate
+SET cut_video = CASE
+    WHEN keep_video IS NULL THEN NULL
+    WHEN keep_video = 0 THEN 1
+    ELSE 0
+END;
+ALTER TABLE tblTemplate DROP COLUMN keep_video;
+
+-- tblTemplateResource: sort_order becomes nullable (unset resources are listed
+-- last). prompt, file_path, size_x, size_y, position_x and position_y are
+-- already nullable.
+ALTER TABLE tblTemplateResource ADD COLUMN sort_order_new INTEGER;
+UPDATE tblTemplateResource SET sort_order_new = sort_order;
+ALTER TABLE tblTemplateResource DROP COLUMN sort_order;
+ALTER TABLE tblTemplateResource RENAME COLUMN sort_order_new TO sort_order;
+
+COMMIT;
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -354,6 +391,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (7, _MIGRATION_007),
     (8, _MIGRATION_008),
     (9, _MIGRATION_009),
+    (10, _MIGRATION_010),
 ]
 
 

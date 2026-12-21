@@ -21,7 +21,7 @@ class ResourceCreate(_BaseResource):
     size_y: Optional[int] = None
     position_x: Optional[float] = None
     position_y: Optional[float] = None
-    sort_order: int = 0
+    sort_order: Optional[int] = None
 
 
 class ResourceUpdate(_BaseResource):
@@ -45,7 +45,7 @@ class ResourceRead(_BaseResource):
     size_y: Optional[int] = None
     position_x: Optional[float] = None
     position_y: Optional[float] = None
-    sort_order: int
+    sort_order: Optional[int] = None
     created_at: str
     updated_at: str
     effects: list[dict] = []

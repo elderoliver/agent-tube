@@ -12,7 +12,8 @@ export interface TemplateResource {
   sizeY?: number | null;
   positionX?: number | null;
   positionY?: number | null;
-  sortOrder: number;
+  /** Explicit ordering; `null` when not set (unset resources are listed last). */
+  sortOrder?: number | null;
   effects?: AppliedEffect[];
   createdAt?: string;
   updatedAt?: string;
