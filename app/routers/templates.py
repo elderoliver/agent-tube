@@ -39,7 +39,6 @@ def _resource_or_404(conn, resource_id: int) -> dict:
 
 def _validate_template_fields(
     name: str,
-    type_: int,
     duration: Optional[float],
     prompt: str,
     transparency: Optional[int],
@@ -53,8 +52,6 @@ def _validate_template_fields(
         raise ApiError(400, "VALIDATION_ERROR", "Template name is required.")
     if len(name) > 100:
         raise ApiError(400, "VALIDATION_ERROR", "Template name must be at most 100 characters.")
-    if type_ not in (1, 2):
-        raise ApiError(400, "VALIDATION_ERROR", "Template type must be 1 (pre-editing) or 2 (editing).")
     if duration is not None and duration <= 0:
         raise ApiError(400, "VALIDATION_ERROR", "Duration must be a positive number.")
     transparency = 100 if transparency is None else transparency
@@ -66,7 +63,6 @@ def _validate_template_fields(
         raise ApiError(400, "VALIDATION_ERROR", "Size Y must be a positive integer.")
     return {
         "name": name,
-        "type": type_,
         "duration": duration,
         "prompt": prompt or "",
         "transparency": transparency,
@@ -145,10 +141,8 @@ def _upload_size(upload_file: UploadFile) -> int:
 # --- Templates -----------------------------------------------------------------
 
 @router.get("/templates")
-def list_templates(type: Optional[int] = None, conn=Depends(get_db)) -> dict:
-    if type is not None and type not in (1, 2):
-        raise ApiError(400, "VALIDATION_ERROR", "type must be 1 or 2.")
-    rows = template_dal.list_all(conn, type)
+def list_templates(conn=Depends(get_db)) -> dict:
+    rows = template_dal.list_all(conn)
     data = [TemplateSummary.model_validate(row).model_dump(by_alias=True) for row in rows]
     return {"data": data}
 
@@ -157,7 +151,6 @@ def list_templates(type: Optional[int] = None, conn=Depends(get_db)) -> dict:
 def create_template(payload: TemplateCreate, conn=Depends(get_db)) -> dict:
     fields = _validate_template_fields(
         payload.name,
-        payload.type,
         payload.duration,
         payload.prompt,
         payload.transparency,
@@ -184,7 +177,6 @@ def update_template(template_id: int, payload: TemplateUpdate, conn=Depends(get_
         data["keep_video"] = _resolve_keep_video(None, data["cut_video"])
     fields = _validate_template_fields(
         data.get("name", current["name"]),
-        data.get("type", current["type"]),
         data.get("duration", current["duration"]),
         data.get("prompt", current["prompt"]),
         data.get("transparency", current["transparency"]),

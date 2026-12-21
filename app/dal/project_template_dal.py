@@ -10,15 +10,14 @@ def create(
     conn: sqlite3.Connection,
     project_id: int,
     template_id: int,
-    phase: int,
     sort_order: int,
     now: str,
 ) -> int:
     cur = conn.execute(
         "INSERT INTO tblProjectTemplate "
-        "(project_id, template_id, phase, approved, removed, sort_order, created_at) "
-        "VALUES (?, ?, ?, 0, 0, ?, ?)",
-        (project_id, template_id, phase, sort_order, now),
+        "(project_id, template_id, approved, removed, sort_order, created_at) "
+        "VALUES (?, ?, 0, 0, ?, ?)",
+        (project_id, template_id, sort_order, now),
     )
     return cur.lastrowid
 
@@ -40,16 +39,16 @@ def delete_by_project(conn: sqlite3.Connection, project_id: int) -> int:
 def replace_selection(
     conn: sqlite3.Connection,
     project_id: int,
-    items: list[tuple[int, int, int]],
+    items: list[tuple[int, int]],
 ) -> None:
     """Replace the project's selection.
 
-    ``items`` is an ordered list of ``(template_id, phase, sort_order)`` tuples.
+    ``items`` is an ordered list of ``(template_id, sort_order)`` tuples.
     """
     delete_by_project(conn, project_id)
     now = utc_now_iso()
-    for template_id, phase, sort_order in items:
-        create(conn, project_id, template_id, phase, sort_order, now)
+    for template_id, sort_order in items:
+        create(conn, project_id, template_id, sort_order, now)
 
 
 def update_approval(

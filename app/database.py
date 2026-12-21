@@ -333,6 +333,17 @@ CREATE INDEX IF NOT EXISTS idx_job_project ON tblJob (project_id);
 CREATE INDEX IF NOT EXISTS idx_job_type_status ON tblJob (job_type, status);
 """
 
+_MIGRATION_009 = """
+-- Templates no longer distinguish pre-editing from editing, so drop the
+-- template type and its index.
+DROP INDEX IF EXISTS idx_template_type;
+ALTER TABLE tblTemplate DROP COLUMN type;
+
+-- The project template phase was a copy of tblTemplate.type; there is no
+-- separate pre-editing/editing phase anymore.
+ALTER TABLE tblProjectTemplate DROP COLUMN phase;
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -342,6 +353,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (6, _MIGRATION_006),
     (7, _MIGRATION_007),
     (8, _MIGRATION_008),
+    (9, _MIGRATION_009),
 ]
 
 

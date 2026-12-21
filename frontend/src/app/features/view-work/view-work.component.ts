@@ -77,9 +77,6 @@ export class ViewWorkComponent implements OnInit {
     }
     const { step, status } = this.project;
     if (step >= 3 || status === 'DONE') {
-      return 5;
-    }
-    if (step >= 2) {
       return 4;
     }
     if (step >= 1) {
@@ -108,7 +105,7 @@ export class ViewWorkComponent implements OnInit {
   }
 
   goToNextStep(): void {
-    this.selectedStep = Math.min(this.selectedStep + 1, 5);
+    this.selectedStep = Math.min(this.selectedStep + 1, 4);
   }
 
   onGroupSelection(selection: GroupSelection): void {

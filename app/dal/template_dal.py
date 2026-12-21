@@ -8,7 +8,6 @@ from app.utils import utc_now_iso
 _COLUMNS = [
     "project_id",
     "name",
-    "type",
     "duration",
     "prompt",
     "transparency",
@@ -46,7 +45,7 @@ def get_by_id(conn: sqlite3.Connection, template_id: int) -> dict | None:
     return dict(row) if row else None
 
 
-def list_all(conn: sqlite3.Connection, type_filter: int | None = None) -> list[dict]:
+def list_all(conn: sqlite3.Connection) -> list[dict]:
     has_effects = table_exists(conn, "tblTemplateEffects")
     effect_expr = (
         "(SELECT COUNT(*) FROM tblTemplateEffects e WHERE e.template_id = t.id)"
@@ -57,14 +56,10 @@ def list_all(conn: sqlite3.Connection, type_filter: int | None = None) -> list[d
         "SELECT t.*, "
         "(SELECT COUNT(*) FROM tblTemplateResource r WHERE r.template_id = t.id) AS resource_count, "
         f"{effect_expr} AS effect_count "
-        "FROM tblTemplate t"
+        "FROM tblTemplate t "
+        "ORDER BY t.name ASC"
     )
-    params: list = []
-    if type_filter is not None:
-        sql += " WHERE t.type = ?"
-        params.append(type_filter)
-    sql += " ORDER BY t.name ASC"
-    rows = conn.execute(sql, params).fetchall()
+    rows = conn.execute(sql).fetchall()
     return [dict(row) for row in rows]
 
 

@@ -25,7 +25,6 @@ class _TemplateVideoFlags(_BaseTemplate):
 
 class TemplateCreate(_BaseTemplate):
     name: str
-    type: int
     duration: Optional[float] = None
     prompt: str = ""
     transparency: int = 100
@@ -38,7 +37,6 @@ class TemplateCreate(_BaseTemplate):
 
 class TemplateUpdate(_BaseTemplate):
     name: Optional[str] = None
-    type: Optional[int] = None
     duration: Optional[float] = None
     prompt: Optional[str] = None
     transparency: Optional[int] = None
@@ -53,7 +51,6 @@ class TemplateRead(_TemplateVideoFlags):
     id: int
     project_id: Optional[int] = None
     name: str
-    type: int
     duration: Optional[float] = None
     prompt: str
     transparency: int
@@ -70,7 +67,6 @@ class TemplateSummary(_TemplateVideoFlags):
     id: int
     project_id: Optional[int] = None
     name: str
-    type: int
     duration: Optional[float] = None
     prompt: str
     transparency: int

@@ -8,7 +8,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Template, templateCutsVideo, templateTypeLabel } from '../../../core/models/template';
+import { Template, templateCutsVideo } from '../../../core/models/template';
 import { TemplateResource, isUrl } from '../../../core/models/resource';
 import { AppliedEffect, EffectDefinition, effectLabel } from '../../../core/models/effect';
 import { TemplateService } from '../../../core/services/template.service';
@@ -86,10 +86,6 @@ export class TemplateResourceComponent implements OnInit {
         this.notifications.error(err.message);
       },
     });
-  }
-
-  typeLabel(type: number): string {
-    return templateTypeLabel(type);
   }
 
   cutsVideo(): boolean {

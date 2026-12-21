@@ -6,9 +6,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Template, templateCutsVideo, templateTypeLabel } from '../../../core/models/template';
+import { Template, templateCutsVideo } from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
@@ -25,7 +24,6 @@ import { GroupPickerComponent } from './group-picker.component';
     MatChipsModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatTabsModule,
     MatDialogModule,
   ],
   templateUrl: './template.component.html',
@@ -35,7 +33,6 @@ export class TemplateComponent implements OnInit {
   templates: Template[] = [];
   loading = true;
   error: string | null = null;
-  typeFilter: number | null = null;
 
   constructor(
     private templateService: TemplateService,
@@ -51,7 +48,7 @@ export class TemplateComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.error = null;
-    this.templateService.list(this.typeFilter ?? undefined).subscribe({
+    this.templateService.list().subscribe({
       next: (data) => {
         this.templates = data;
         this.loading = false;
@@ -64,17 +61,8 @@ export class TemplateComponent implements OnInit {
     });
   }
 
-  typeLabel(type: number): string {
-    return templateTypeLabel(type);
-  }
-
   cutsVideo(template: Template): boolean {
     return templateCutsVideo(template);
-  }
-
-  onTabChange(index: number): void {
-    this.typeFilter = index === 0 ? null : index;
-    this.load();
   }
 
   openCreate(): void {

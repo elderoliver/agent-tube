@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule, MatSelectionListChange } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Template, templateTypeLabel } from '../../../core/models/template';
+import { Template } from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 
 export interface TemplatePickerData {
@@ -28,7 +28,6 @@ export interface TemplatePickerData {
       >
         <mat-list-option *ngFor="let t of templates" [value]="t.id" [disabled]="isExcluded(t.id)">
           {{ t.name }}
-          <span class="badge">({{ typeLabel(t.type) }})</span>
         </mat-list-option>
       </mat-selection-list>
       <div class="error-text" *ngIf="error">{{ error }}</div>
@@ -42,7 +41,6 @@ export interface TemplatePickerData {
   styles: [
     '.empty { color: #a7acbd; padding: 12px 0; }',
     '.error-text { color: #ff1744; margin: 8px 0; }',
-    '.badge { color: #a7acbd; font-size: 12px; margin-left: 6px; }',
     'mat-dialog-content { min-width: 320px; }',
   ],
 })
@@ -78,10 +76,6 @@ export class TemplatePickerComponent implements OnInit {
   onSelect(event: MatSelectionListChange): void {
     const selected = event.options.filter((o) => o.selected).map((o) => o.value as number);
     this.selectedTemplateId = selected.length ? selected[0] : null;
-  }
-
-  typeLabel(type: number): string {
-    return templateTypeLabel(type);
   }
 
   confirm(): void {

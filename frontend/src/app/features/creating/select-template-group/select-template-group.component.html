@@ -76,12 +76,7 @@
               (change)="toggleTemplate(template.id, $event.checked)"
             ></mat-checkbox>
             <div class="template-info">
-              <div class="template-name-row">
-                <span class="template-name">{{ template.name }}</span>
-                <mat-chip-set class="chips">
-                  <mat-chip>{{ typeLabel(template.type) }}</mat-chip>
-                </mat-chip-set>
-              </div>
+              <span class="template-name">{{ template.name }}</span>
               <span class="template-meta">
                 Duration {{ template.duration ?? '—' }}s ·
                 {{ template.resourceCount ?? template.resources?.length ?? 0 }} resources ·

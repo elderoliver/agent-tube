@@ -11,11 +11,6 @@
       <mat-error *ngIf="form.get('name')?.hasError('maxlength')">Max 100 characters.</mat-error>
     </mat-form-field>
 
-    <mat-radio-group formControlName="type" class="type-radio">
-      <mat-radio-button [value]="1">Pre-editing</mat-radio-button>
-      <mat-radio-button [value]="2">Editing</mat-radio-button>
-    </mat-radio-group>
-
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Duration (seconds)</mat-label>
       <input matInput type="number" min="0" step="0.1" formControlName="duration" placeholder="Optional" />

@@ -42,13 +42,10 @@
           (back)="goBackToUpload()"
         ></settings-component>
       </mat-step>
-      <mat-step label="Pre-Editing Process" [completed]="currentStepIndex > 3">
+      <mat-step label="Editing" [completed]="currentStepIndex > 3">
         <pre-edit-process-component [project]="project"></pre-edit-process-component>
       </mat-step>
-      <mat-step label="Editing Process" [completed]="currentStepIndex > 4">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
-      </mat-step>
-      <mat-step label="Job Done" [completed]="currentStepIndex > 5">
+      <mat-step label="Job Done" [completed]="currentStepIndex > 4">
         <div class="step-placeholder">This step will be implemented in a later stage.</div>
       </mat-step>
     </mat-stepper>

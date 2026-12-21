@@ -5,7 +5,6 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Template, templateCutsVideo } from '../../../core/models/template';
@@ -25,7 +24,6 @@ export interface TemplateFormData {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatRadioModule,
     MatSliderModule,
     MatSlideToggleModule,
   ],
@@ -46,7 +44,6 @@ export class TemplateFormComponent {
   ) {
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
-      type: [1, Validators.required],
       duration: [null],
       prompt: [''],
       transparency: [100],
@@ -67,7 +64,6 @@ export class TemplateFormComponent {
   populate(t: Template): void {
     this.form.patchValue({
       name: t.name,
-      type: t.type,
       duration: t.duration,
       prompt: t.prompt,
       transparency: t.transparency,
@@ -98,7 +94,6 @@ export class TemplateFormComponent {
     const v = this.form.value;
     const payload = {
       name: (v.name as string).trim(),
-      type: v.type,
       duration: this.toNumber(v.duration),
       prompt: (v.prompt ?? '').trim(),
       transparency: v.transparency,

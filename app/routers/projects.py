@@ -134,14 +134,14 @@ def assign_group(project_id: int, payload: GroupSelectionCreate, conn=Depends(ge
     group_template_ids = {row["template_id"] for row in group_items}
     order_map = {row["template_id"]: row["sort_order"] for row in group_items}
 
-    items: list[tuple[int, int, int]] = []
+    items: list[tuple[int, int]] = []
     for index, template_id in enumerate(template_ids):
         if template_id not in group_template_ids:
             raise ApiError(400, "TEMPLATE_NOT_IN_GROUP", f"Template {template_id} does not belong to the selected group.")
         template = template_dal.get_by_id(conn, template_id)
         if template is None:
             raise ApiError(400, "TEMPLATE_NOT_IN_GROUP", f"Template {template_id} not found.")
-        items.append((template_id, template["type"], order_map.get(template_id, index)))
+        items.append((template_id, order_map.get(template_id, index)))
 
     project_template_dal.replace_selection(conn, project_id, items)
     fields = {"group_template_id": payload.group_id, "status": "SETTINGS_SAVED"}
@@ -163,7 +163,6 @@ def get_selection(project_id: int, conn=Depends(get_db)) -> dict:
             continue
         detail = template_view.template_read(conn, template)
         detail["projectTemplateId"] = pt["id"]
-        detail["phase"] = pt["phase"]
         detail["approved"] = pt["approved"]
         detail["removed"] = pt["removed"]
         detail["sortOrder"] = pt["sort_order"]

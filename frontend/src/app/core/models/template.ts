@@ -5,7 +5,6 @@ export interface Template {
   id: number;
   projectId?: number | null;
   name: string;
-  type: number;
   duration?: number | null;
   prompt: string;
   transparency: number;
@@ -21,10 +20,6 @@ export interface Template {
   effects?: AppliedEffect[];
   createdAt?: string;
   updatedAt?: string;
-}
-
-export function templateTypeLabel(type: number): string {
-  return type === 1 ? 'Pre-editing' : 'Editing';
 }
 
 /**

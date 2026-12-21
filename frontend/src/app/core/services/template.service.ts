@@ -7,9 +7,8 @@ import { ApiService } from './api.service';
 export class TemplateService {
   constructor(private api: ApiService) {}
 
-  list(type?: number): Observable<Template[]> {
-    const qs = type != null ? `?type=${type}` : '';
-    return this.api.get<Template[]>(`/templates${qs}`);
+  list(): Observable<Template[]> {
+    return this.api.get<Template[]>('/templates');
   }
 
   getById(id: number): Observable<Template> {

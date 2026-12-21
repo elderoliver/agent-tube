@@ -30,7 +30,6 @@ class ProjectTemplateRead(_BaseProjectTemplate):
     id: int
     project_id: int
     template_id: int
-    phase: int
     approved: int = 0
     removed: int = 0
     sort_order: int = 0

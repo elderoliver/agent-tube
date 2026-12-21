@@ -7,7 +7,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TemplateGroup } from '../../../core/models/group';
-import { Template, templateTypeLabel } from '../../../core/models/template';
+import { Template } from '../../../core/models/template';
 import { Project } from '../../../core/models/project';
 import { GroupService } from '../../../core/services/group.service';
 import { ProjectService } from '../../../core/services/project.service';
@@ -162,9 +162,5 @@ export class SelectTemplateGroupComponent implements OnInit {
       .filter((t) => this.selectedTemplateIds.has(t.id))
       .map((t) => t.id);
     this.selection.emit({ groupId: this.selectedGroup.id, templateIds });
-  }
-
-  typeLabel(type: number): string {
-    return templateTypeLabel(type);
   }
 }

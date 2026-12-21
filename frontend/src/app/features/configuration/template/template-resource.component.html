@@ -5,7 +5,6 @@
         <mat-icon>arrow_back</mat-icon> Templates
       </button>
       <h1>{{ template?.name || 'Template' }}</h1>
-      <p class="subtitle">{{ template ? typeLabel(template.type) : '' }}</p>
       <p class="prompt-text" *ngIf="template?.prompt">{{ template?.prompt }}</p>
       <p class="meta" *ngIf="template">
         <span>Size X: {{ template.sizeX ?? '—' }}</span>
