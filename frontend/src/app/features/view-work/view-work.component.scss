@@ -1,4 +1,4 @@
-.view-work-shell {
+﻿.view-work-shell {
   max-width: 960px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -13,7 +13,7 @@
 }
 
 .error-state {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 .project-header {
@@ -25,21 +25,31 @@
 
 .project-header h1 {
   margin: 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .status-chip {
-  background: #151827;
-  border: 1px solid #62697d;
-  color: #a7acbd;
+  background: var(--app-primary-soft);
+  border: 1px solid var(--app-primary-border);
+  color: var(--app-primary);
   padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--app-radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .step-placeholder {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-md);
   padding: 16px;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 .actions {

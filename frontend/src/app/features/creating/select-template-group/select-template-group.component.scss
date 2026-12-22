@@ -1,9 +1,9 @@
-.select-group-panel {
+﻿.select-group-panel {
   padding: 8px 0;
 }
 
 .hint {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   margin: 0 0 16px;
 }
 
@@ -12,7 +12,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 16px 0;
 }
 
@@ -24,11 +24,17 @@
 
 .group-card {
   cursor: pointer;
-  transition: border-color 0.2s ease;
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    transform var(--app-transition);
 }
 
 .group-card:hover {
-  border-color: #00d9ff;
+  border-color: var(--app-accent-cyan);
+  box-shadow: var(--app-shadow-md);
+  transform: translateY(-3px);
 }
 
 .selected-header {
@@ -44,12 +50,15 @@
 
 .selected-name {
   margin: 4px 0 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .selected-desc {
   margin: 2px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 .selection-toolbar {
@@ -60,7 +69,7 @@
 }
 
 .selected-count {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 13px;
 }
 
@@ -74,10 +83,24 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  background: #151827;
-  border: 1px solid #62697d;
-  border-radius: 8px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
   padding: 12px 14px;
+  transition:
+    background-color var(--app-transition),
+    border-color var(--app-transition);
+
+  &:hover {
+    background: var(--app-surface-hover);
+  }
+
+  // Highlight the row once its checkbox is ticked (Material 19 renders the
+  // checked class on the native input wrapper).
+  &:has(.mdc-checkbox--checked) {
+    background: var(--app-primary-soft);
+    border-color: var(--app-primary-border);
+  }
 }
 
 .template-info {
@@ -87,17 +110,17 @@
 }
 
 .template-name {
-  color: #ffffff;
+  color: var(--app-text);
   font-weight: 500;
 }
 
 .template-meta {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 
 .validation-row {
-  color: #ff1744;
+  color: var(--app-error);
   margin-top: 12px;
   font-size: 13px;
 }

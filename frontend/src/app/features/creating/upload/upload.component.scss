@@ -1,50 +1,50 @@
-.upload-panel {
+﻿.upload-panel {
   padding: 8px 0;
 }
 
 .hint {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   margin: 0 0 16px;
 }
 
 .drop-zone {
-  border: 2px dashed #62697d;
-  border-radius: 12px;
+  border: 2px dashed var(--app-border-strong);
+  border-radius: var(--app-radius-md);
   padding: 40px 24px;
   text-align: center;
   cursor: pointer;
   transition: border-color 0.2s ease, background-color 0.2s ease;
-  background-color: #151827;
+  background-color: var(--app-surface);
 }
 
 .drop-zone:hover,
 .drop-zone.drag-over {
-  border-color: #00d9ff;
-  background-color: #1a1f33;
+  border-color: var(--app-accent-cyan);
+  background-color: var(--app-surface-hover);
 }
 
 .upload-icon {
   font-size: 48px;
   width: 48px;
   height: 48px;
-  color: #00d9ff;
+  color: var(--app-accent-cyan);
 }
 
 .drop-title {
   margin: 12px 0 4px;
   font-size: 18px;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .drop-subtitle {
   margin: 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 13px;
 }
 
 .drop-limit {
   margin: 4px 0 0;
-  color: #62697d;
+  color: var(--app-text-muted);
   font-size: 12px;
 }
 
@@ -53,15 +53,15 @@
   align-items: center;
   gap: 8px;
   margin: 12px 0;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .file-name {
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .file-size {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 mat-progress-bar {
@@ -76,7 +76,7 @@ mat-progress-bar {
 }
 
 .error-text {
-  color: #ff1744;
+  color: var(--app-error);
 }
 
 .metadata {
@@ -84,7 +84,7 @@ mat-progress-bar {
 }
 
 .metadata h3 {
-  color: #ffffff;
+  color: var(--app-text);
   margin: 0 0 12px;
 }
 
@@ -98,23 +98,23 @@ mat-progress-bar {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: #151827;
-  border: 1px solid #62697d;
-  border-radius: 8px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-sm);
   padding: 10px 12px;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .meta-item .label {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 
 .poster {
   margin-top: 16px;
   max-width: 100%;
-  border-radius: 8px;
-  border: 1px solid #62697d;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--app-border-strong);
 }
 
 .actions {

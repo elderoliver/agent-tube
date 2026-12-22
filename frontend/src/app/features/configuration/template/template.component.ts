@@ -19,6 +19,7 @@ import {
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { TemplateFormComponent } from './template-form.component';
 import { GroupPickerComponent } from './group-picker.component';
 
@@ -33,6 +34,7 @@ import { GroupPickerComponent } from './group-picker.component';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    ThemeToggleComponent,
   ],
   templateUrl: './template.component.html',
   styleUrls: ['./template.component.scss'],

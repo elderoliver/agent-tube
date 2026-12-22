@@ -1,4 +1,4 @@
-.groups-shell {
+﻿.groups-shell {
   max-width: 860px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -15,12 +15,15 @@
 
 .groups-header h1 {
   margin: 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 .header-actions {
@@ -34,7 +37,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 24px 0;
 }
 
@@ -46,9 +49,15 @@
 
 .group-card {
   cursor: pointer;
-  transition: transform 0.1s ease;
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    transform var(--app-transition);
 }
 
 .group-card:hover {
-  transform: translateY(-2px);
+  border-color: var(--app-accent-cyan-border);
+  box-shadow: var(--app-shadow-md);
+  transform: translateY(-3px);
 }

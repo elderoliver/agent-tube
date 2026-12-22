@@ -2,14 +2,15 @@
   <header class="topbar">
     <div class="brand">
       <img src="logo.png" alt="AgentTube logo" class="brand-logo" />
-      <div>
+      <div class="brand-copy">
         <h1 class="brand-title">AgentTube</h1>
         <p class="brand-subtitle">AI-powered video editing agent</p>
       </div>
     </div>
     <div class="topbar-actions">
       <button mat-button [matMenuTriggerFor]="configMenu">
-        <mat-icon>settings</mat-icon> Configuration
+        <mat-icon>settings</mat-icon>
+        Configuration
       </button>
       <mat-menu #configMenu="matMenu">
         <button mat-menu-item routerLink="/configuration/agents">Agents</button>
@@ -17,7 +18,9 @@
         <button mat-menu-item routerLink="/configuration/templates">Templates</button>
         <button mat-menu-item routerLink="/configuration/effects">Effects</button>
       </mat-menu>
+      <theme-toggle></theme-toggle>
       <button mat-raised-button color="primary" routerLink="/project/new">
+        <mat-icon>add</mat-icon>
         Start New Project
       </button>
     </div>
@@ -28,3 +31,4 @@
     <recent-projects-component></recent-projects-component>
   </section>
 </div>
+

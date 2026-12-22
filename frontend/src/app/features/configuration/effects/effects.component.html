@@ -4,7 +4,10 @@
       <h1>Effects</h1>
       <p class="subtitle">Browse the available video and audio effects powered by MoviePy.</p>
     </div>
-    <button mat-button routerLink="/">Back to Home</button>
+    <div class="header-actions">
+      <theme-toggle></theme-toggle>
+      <button mat-button routerLink="/">Back to Home</button>
+    </div>
   </header>
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>

@@ -1,7 +1,14 @@
-// Custom AgentTube dark theme (Angular Material M3).
+// AgentTube global styles.
+//
+// Two Material 3 themes are emitted: the dark theme is the default on `html`,
+// the light theme is scoped to `html[data-theme='light']`. All brand colours
+// come from the semantic custom properties in styles/_palette.scss, which are
+// mapped onto the Material design tokens in styles/_material.scss.
 @use '@angular/material' as mat;
+@use 'styles/palette';
+@use 'styles/material';
 
-$agenttube-theme: mat.define-theme((
+$agenttube-dark-theme: mat.define-theme((
   color: (
     theme-type: dark,
     primary: mat.$red-palette,
@@ -9,12 +16,37 @@ $agenttube-theme: mat.define-theme((
   ),
 ));
 
+$agenttube-light-theme: mat.define-theme((
+  color: (
+    theme-type: light,
+    primary: mat.$red-palette,
+    tertiary: mat.$cyan-palette,
+  ),
+));
+
+// Default (dark) theme + AgentTube design tokens.
+// Declarations come before the theme mixin so Sass never sees mixed decls.
 html {
   color-scheme: dark;
-  @include mat.all-component-themes($agenttube-theme);
+  @include palette.base-vars();
+  @include palette.theme-vars(dark);
+  @include mat.all-component-themes($agenttube-dark-theme);
 }
 
-// Global layout and palette overrides.
+// Light theme, activated by <html data-theme="light">. Only the colour tokens
+// are re-emitted: typography and density are shared with the dark theme.
+html[data-theme='light'] {
+  color-scheme: light;
+  @include palette.theme-vars(light);
+  @include mat.all-component-colors($agenttube-light-theme);
+}
+
+// Map the AgentTube tokens onto the Material design tokens. Emitted last so it
+// wins over the theme output above.
+@include material.tokens();
+@include material.styles();
+
+// Global layout.
 html,
 body {
   height: 100%;
@@ -22,18 +54,22 @@ body {
 
 body {
   margin: 0;
-  background-color: #080a14;
-  color: #ffffff;
+  background-color: var(--app-bg);
+  background-image: var(--app-bg-glow);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  color: var(--app-text);
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-}
-
-// Cards and panels use the dark navy surface color.
-.mat-mdc-card {
-  background-color: #151827;
-  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: #00d9ff;
+  color: var(--app-accent-cyan);
+  text-decoration: none;
+  transition: color var(--app-transition);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 

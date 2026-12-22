@@ -1,4 +1,4 @@
-.agents-shell {
+﻿.agents-shell {
   max-width: 860px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -15,12 +15,15 @@
 
 .agents-header h1 {
   margin: 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
 }
 
 .header-actions {
@@ -34,7 +37,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 24px 0;
 }
 
@@ -44,15 +47,26 @@
   gap: 12px;
 }
 
+.agent-card {
+  border: 1px solid var(--app-border-subtle);
+}
+
 .prompt-preview {
   margin: 0;
-  color: #a7acbd;
+  background: var(--app-surface-sunken);
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-secondary);
+  font-family: var(--app-font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: 10px 12px;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .prompt-warning {
   margin: 12px 0 0;
-  color: #ffb300;
+  color: var(--app-warning);
   font-size: 13px;
 }

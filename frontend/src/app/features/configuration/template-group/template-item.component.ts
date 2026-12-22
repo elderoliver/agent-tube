@@ -11,6 +11,7 @@ import { GroupItem, TemplateGroup } from '../../../core/models/group';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { TemplatePickerComponent } from './template-picker.component';
 
 @Component({
@@ -23,6 +24,7 @@ import { TemplatePickerComponent } from './template-picker.component';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    ThemeToggleComponent,
   ],
   templateUrl: './template-item.component.html',
   styleUrls: ['./template-item.component.scss'],

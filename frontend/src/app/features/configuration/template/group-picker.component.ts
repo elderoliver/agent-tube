@@ -42,8 +42,8 @@ export interface GroupPickerData {
     </mat-dialog-actions>
   `,
   styles: [
-    '.empty { color: #a7acbd; padding: 12px 0; }',
-    '.error-text { color: #ff1744; margin: 8px 0; }',
+    '.empty { color: var(--app-text-secondary); padding: 12px 0; }',
+    '.error-text { color: var(--app-error); margin: 8px 0; }',
     'mat-dialog-content { min-width: 320px; }',
   ],
 })

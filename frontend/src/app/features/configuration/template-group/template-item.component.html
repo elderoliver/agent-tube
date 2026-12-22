@@ -7,9 +7,12 @@
       <h1>{{ group?.name || 'Group' }}</h1>
       <p class="subtitle" *ngIf="group?.description">{{ group?.description }}</p>
     </div>
-    <button mat-raised-button color="primary" (click)="addTemplate()">
-      <mat-icon>add</mat-icon> Add Template
-    </button>
+    <div class="header-actions">
+      <theme-toggle></theme-toggle>
+      <button mat-raised-button color="primary" (click)="addTemplate()">
+        <mat-icon>add</mat-icon> Add Template
+      </button>
+    </div>
   </header>
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>

@@ -23,6 +23,7 @@ import { ResourceService } from '../../../core/services/resource.service';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { ResourceFormComponent } from './resource-form.component';
 import { EffectFormComponent } from '../effects/effect-form.component';
 
@@ -37,6 +38,7 @@ import { EffectFormComponent } from '../effects/effect-form.component';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    ThemeToggleComponent,
   ],
   templateUrl: './template-resource.component.html',
   styleUrls: ['./template-resource.component.scss'],

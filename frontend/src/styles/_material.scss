@@ -1,0 +1,630 @@
+// -----------------------------------------------------------------------------
+// Global Angular Material overrides mapped onto the AgentTube semantic tokens
+// (styles/_palette.scss).
+//
+// `tokens()` declares the Material design tokens under `html[data-theme]`. That
+// selector outperforms the `html { ... }` and `.mat-mdc-* { ... }` blocks that
+// the Material theme emits in styles.scss (which precede these rules), so the
+// AgentTube values always win. Every value is a `var(--app-*)`, therefore a
+// single declaration block drives the dark (default) and the light theme.
+//
+// Material 19 (M3) ignores the `color` input of buttons, so the palette
+// variants are driven by the static `color="primary" | "warn"` attributes that
+// the templates already carry (`[color='primary']`).
+// -----------------------------------------------------------------------------
+
+@mixin tokens() {
+  html[data-theme] {
+    // =======================================================================
+    // System tokens
+    // =======================================================================
+    --mat-sys-surface: var(--app-surface);
+    --mat-sys-surface-container-lowest: var(--app-bg);
+    --mat-sys-surface-container-low: var(--app-surface-sunken);
+    --mat-sys-surface-container: var(--app-surface);
+    --mat-sys-surface-container-high: var(--app-surface-raised);
+    --mat-sys-surface-container-highest: var(--app-surface-overlay);
+    --mat-sys-on-surface: var(--app-text);
+    --mat-sys-on-surface-variant: var(--app-text-secondary);
+    --mat-sys-outline: var(--app-border-strong);
+    --mat-sys-outline-variant: var(--app-border);
+    --mat-sys-primary: var(--app-primary);
+    --mat-sys-on-primary: var(--app-text-on-primary);
+    --mat-sys-primary-container: var(--app-primary-soft-strong);
+    --mat-sys-on-primary-container: var(--app-text);
+    --mat-sys-secondary-container: var(--app-accent-purple-soft);
+    --mat-sys-on-secondary-container: var(--app-text);
+    --mat-sys-tertiary: var(--app-accent-cyan);
+    --mat-sys-tertiary-container: var(--app-accent-cyan-soft);
+    --mat-sys-on-tertiary-container: var(--app-text);
+    --mat-sys-error: var(--app-error);
+    --mat-sys-on-error: #ffffff;
+    --mat-sys-error-container: var(--app-error-soft);
+    --mat-sys-on-error-container: var(--app-error);
+    --mat-sys-inverse-surface: var(--app-inverse-surface);
+    --mat-sys-inverse-on-surface: var(--app-inverse-on-surface);
+    --mat-sys-inverse-primary: var(--app-primary);
+    --mat-sys-surface-tint: var(--app-primary);
+    --mat-sys-scrim: var(--app-scrim);
+    --mat-sys-shadow: #000000;
+
+    // =======================================================================
+    // Buttons - text
+    // =======================================================================
+    .mat-mdc-button {
+      --mdc-text-button-container-shape: var(--app-radius-sm);
+      --mdc-text-button-label-text-color: var(--app-text-secondary);
+      --mdc-text-button-disabled-label-text-color: var(--app-text-disabled);
+      --mat-text-button-state-layer-color: var(--app-text);
+      --mat-text-button-ripple-color: var(--app-ripple);
+      --mat-text-button-hover-state-layer-opacity: 0.08;
+      --mat-text-button-focus-state-layer-opacity: 0.12;
+      --mat-text-button-pressed-state-layer-opacity: 0.16;
+    }
+
+    .mat-mdc-button:not(:disabled):hover {
+      --mdc-text-button-label-text-color: var(--app-text);
+    }
+
+    .mat-mdc-button[color='primary'] {
+      --mdc-text-button-label-text-color: var(--app-primary);
+      --mat-text-button-state-layer-color: var(--app-primary);
+    }
+
+    .mat-mdc-button[color='primary']:not(:disabled):hover {
+      --mdc-text-button-label-text-color: var(--app-primary-hover);
+      --mat-text-button-state-layer-color: var(--app-primary);
+    }
+
+    .mat-mdc-button[color='warn'] {
+      --mdc-text-button-label-text-color: var(--app-error);
+      --mat-text-button-state-layer-color: var(--app-error);
+    }
+
+    .mat-mdc-button[color='warn']:not(:disabled):hover {
+      --mdc-text-button-label-text-color: var(--app-error);
+      --mat-text-button-state-layer-color: var(--app-error);
+      --mat-text-button-hover-state-layer-opacity: 0.12;
+    }
+
+    // =======================================================================
+    // Buttons - raised (primary call to action)
+    // =======================================================================
+    .mat-mdc-raised-button {
+      --mdc-protected-button-container-shape: var(--app-radius-sm);
+      --mdc-protected-button-container-color: var(--app-primary);
+      --mdc-protected-button-label-text-color: var(--app-text-on-primary);
+      --mdc-protected-button-disabled-container-color: var(--app-surface-raised);
+      --mdc-protected-button-disabled-label-text-color: var(--app-text-disabled);
+      --mdc-protected-button-container-elevation-shadow: var(--app-primary-shadow);
+      --mdc-protected-button-hover-container-elevation-shadow: var(--app-primary-shadow-hover);
+      --mdc-protected-button-focus-container-elevation-shadow: var(--app-primary-shadow-hover);
+      --mdc-protected-button-pressed-container-elevation-shadow: var(--app-shadow-sm);
+      --mdc-protected-button-disabled-container-elevation-shadow: none;
+      --mat-protected-button-state-layer-color: var(--app-text-on-primary);
+      --mat-protected-button-ripple-color: var(--app-ripple);
+      --mat-protected-button-hover-state-layer-opacity: 0.12;
+      --mat-protected-button-focus-state-layer-opacity: 0.16;
+      --mat-protected-button-pressed-state-layer-opacity: 0.2;
+    }
+
+    .mat-mdc-raised-button:not(:disabled):hover {
+      --mdc-protected-button-container-color: var(--app-primary-hover);
+    }
+
+    .mat-mdc-raised-button:not(:disabled):active {
+      --mdc-protected-button-container-color: var(--app-primary-active);
+    }
+
+    // =======================================================================
+    // Buttons - flat / filled
+    // =======================================================================
+    .mat-mdc-unelevated-button {
+      --mdc-filled-button-container-shape: var(--app-radius-sm);
+      --mdc-filled-button-container-color: var(--app-primary);
+      --mdc-filled-button-label-text-color: var(--app-text-on-primary);
+      --mdc-filled-button-disabled-container-color: var(--app-surface-raised);
+      --mdc-filled-button-disabled-label-text-color: var(--app-text-disabled);
+      --mat-filled-button-state-layer-color: var(--app-text-on-primary);
+      --mat-filled-button-ripple-color: var(--app-ripple);
+      --mat-filled-button-hover-state-layer-opacity: 0.12;
+      --mat-filled-button-focus-state-layer-opacity: 0.16;
+      --mat-filled-button-pressed-state-layer-opacity: 0.2;
+    }
+
+    .mat-mdc-unelevated-button:not(:disabled):hover {
+      --mdc-filled-button-container-color: var(--app-primary-hover);
+    }
+
+    .mat-mdc-unelevated-button:not(:disabled):active {
+      --mdc-filled-button-container-color: var(--app-primary-active);
+    }
+
+    // =======================================================================
+    // Buttons - stroked / outlined
+    // =======================================================================
+    .mat-mdc-outlined-button {
+      --mdc-outlined-button-container-shape: var(--app-radius-sm);
+      --mdc-outlined-button-label-text-color: var(--app-text);
+      --mdc-outlined-button-disabled-label-text-color: var(--app-text-disabled);
+      --mdc-outlined-button-outline-color: var(--app-border-strong);
+      --mdc-outlined-button-disabled-outline-color: var(--app-border);
+      --mdc-outlined-button-outline-width: 1px;
+      --mat-outlined-button-state-layer-color: var(--app-text);
+      --mat-outlined-button-ripple-color: var(--app-ripple);
+      --mat-outlined-button-hover-state-layer-opacity: 0.06;
+      --mat-outlined-button-focus-state-layer-opacity: 0.1;
+      --mat-outlined-button-pressed-state-layer-opacity: 0.14;
+    }
+
+    .mat-mdc-outlined-button:not(:disabled):hover {
+      --mdc-outlined-button-outline-color: var(--app-text-secondary);
+    }
+
+    .mat-mdc-outlined-button[color='primary'] {
+      --mdc-outlined-button-label-text-color: var(--app-primary);
+      --mdc-outlined-button-outline-color: var(--app-primary-border);
+      --mat-outlined-button-state-layer-color: var(--app-primary);
+    }
+
+    .mat-mdc-outlined-button[color='primary']:not(:disabled):hover {
+      --mdc-outlined-button-label-text-color: var(--app-primary-hover);
+      --mdc-outlined-button-outline-color: var(--app-primary);
+      --mat-outlined-button-hover-state-layer-opacity: 0.1;
+    }
+
+    // =======================================================================
+    // Buttons - icon
+    // =======================================================================
+    .mat-mdc-icon-button {
+      --mdc-icon-button-icon-color: var(--app-text-secondary);
+      --mdc-icon-button-disabled-icon-color: var(--app-text-disabled);
+      --mat-icon-button-state-layer-color: var(--app-text);
+      --mat-icon-button-ripple-color: var(--app-ripple);
+      --mat-icon-button-hover-state-layer-opacity: 0.08;
+      --mat-icon-button-focus-state-layer-opacity: 0.12;
+      --mat-icon-button-pressed-state-layer-opacity: 0.16;
+    }
+
+    .mat-mdc-icon-button:not(:disabled):hover {
+      --mdc-icon-button-icon-color: var(--app-text);
+    }
+
+    .mat-mdc-icon-button[color='primary'] {
+      --mdc-icon-button-icon-color: var(--app-primary);
+      --mat-icon-button-state-layer-color: var(--app-primary);
+    }
+
+    .mat-mdc-icon-button[color='warn'] {
+      --mdc-icon-button-icon-color: var(--app-error);
+      --mat-icon-button-state-layer-color: var(--app-error);
+    }
+
+    .mat-mdc-icon-button[color='warn']:not(:disabled):hover {
+      --mdc-icon-button-icon-color: var(--app-error);
+      --mat-icon-button-hover-state-layer-opacity: 0.12;
+    }
+
+    // =======================================================================
+    // Card
+    // =======================================================================
+    .mat-mdc-card {
+      --mdc-elevated-card-container-color: var(--app-surface);
+      --mdc-elevated-card-container-elevation: var(--app-shadow-sm);
+      --mdc-elevated-card-container-shape: var(--app-radius-md);
+      --mdc-outlined-card-container-color: var(--app-surface);
+      --mdc-outlined-card-container-elevation: none;
+      --mdc-outlined-card-container-shape: var(--app-radius-md);
+      --mdc-outlined-card-outline-color: var(--app-border);
+      --mdc-outlined-card-outline-width: 1px;
+      --mat-card-subtitle-text-color: var(--app-text-secondary);
+    }
+
+    // =======================================================================
+    // Chips
+    // =======================================================================
+    .mat-mdc-standard-chip {
+      --mdc-chip-container-shape-radius: var(--app-radius-pill);
+      --mdc-chip-container-height: 30px;
+      --mdc-chip-elevated-container-color: var(--app-surface-raised);
+      --mdc-chip-elevated-selected-container-color: var(--app-primary);
+      --mdc-chip-label-text-color: var(--app-text-secondary);
+      --mdc-chip-selected-label-text-color: var(--app-text-on-primary);
+      --mdc-chip-outline-color: var(--app-border-strong);
+      --mdc-chip-outline-width: 1px;
+      --mdc-chip-disabled-label-text-color: var(--app-text-disabled);
+      --mdc-chip-disabled-outline-color: var(--app-border);
+      --mdc-chip-with-icon-icon-color: var(--app-text-secondary);
+      --mdc-chip-with-icon-selected-icon-color: var(--app-text-on-primary);
+      --mdc-chip-hover-state-layer-color: var(--app-text);
+      --mdc-chip-hover-state-layer-opacity: 0.08;
+      --mdc-chip-focus-state-layer-color: var(--app-text);
+      --mdc-chip-focus-state-layer-opacity: 0.12;
+      --mdc-chip-focus-outline-color: var(--app-accent-cyan);
+      --mdc-chip-selected-hover-state-layer-color: var(--app-text-on-primary);
+      --mdc-chip-selected-hover-state-layer-opacity: 0.12;
+      --mdc-chip-selected-focus-state-layer-color: var(--app-text-on-primary);
+      --mdc-chip-selected-focus-state-layer-opacity: 0.16;
+    }
+
+    & {
+    // =======================================================================
+    // Dialog
+    // =======================================================================
+    --mdc-dialog-container-color: var(--app-surface-overlay);
+    --mdc-dialog-container-shape: var(--app-radius-lg);
+    --mdc-dialog-subhead-color: var(--app-text);
+    --mdc-dialog-supporting-text-color: var(--app-text-secondary);
+    --mat-dialog-container-elevation-shadow: var(--app-shadow-lg);
+
+    // =======================================================================
+    // Menu
+    // =======================================================================
+    --mat-menu-container-color: var(--app-surface-overlay);
+    --mat-menu-container-shape: var(--app-radius-sm);
+    --mat-menu-container-elevation-shadow: var(--app-shadow-md);
+    --mat-menu-divider-color: var(--app-border);
+    --mat-menu-item-label-text-color: var(--app-text);
+    --mat-menu-item-icon-color: var(--app-text-secondary);
+    --mat-menu-item-hover-state-layer-color: var(--app-text);
+    --mat-menu-item-focus-state-layer-color: var(--app-text);
+
+    // =======================================================================
+    // Snack bar
+    // =======================================================================
+    --mdc-snackbar-container-color: var(--app-inverse-surface);
+    --mdc-snackbar-container-shape: var(--app-radius-sm);
+    --mdc-snackbar-supporting-text-color: var(--app-inverse-on-surface);
+    --mat-snack-bar-button-color: var(--app-inverse-accent);
+
+    // =======================================================================
+    // Select
+    // =======================================================================
+    --mat-select-panel-background-color: var(--app-surface-overlay);
+    --mat-select-enabled-trigger-text-color: var(--app-text);
+    --mat-select-disabled-trigger-text-color: var(--app-text-disabled);
+    --mat-select-placeholder-text-color: var(--app-text-muted);
+    --mat-select-enabled-arrow-color: var(--app-text-secondary);
+    --mat-select-disabled-arrow-color: var(--app-text-disabled);
+    --mat-select-focused-arrow-color: var(--app-primary);
+    --mat-select-invalid-arrow-color: var(--app-error);
+    }
+
+    // =======================================================================
+    // Option
+    // =======================================================================
+    .mat-mdc-option {
+      --mat-option-label-text-color: var(--app-text);
+      --mat-option-selected-state-label-text-color: var(--app-primary);
+      --mat-option-selected-state-layer-color: var(--app-primary-soft);
+      --mat-option-hover-state-layer-color: var(--app-state-hover);
+      --mat-option-focus-state-layer-color: var(--app-state-focus);
+    }
+
+    & {
+    // =======================================================================
+    // Form field - outlined
+    // =======================================================================
+    --mdc-outlined-text-field-container-shape: var(--app-radius-sm);
+    --mdc-outlined-text-field-outline-color: var(--app-border-strong);
+    --mdc-outlined-text-field-outline-width: 1px;
+    --mdc-outlined-text-field-hover-outline-color: var(--app-text-muted);
+    --mdc-outlined-text-field-focus-outline-color: var(--app-primary);
+    --mdc-outlined-text-field-focus-outline-width: 2px;
+    --mdc-outlined-text-field-input-text-color: var(--app-text);
+    --mdc-outlined-text-field-input-text-placeholder-color: var(--app-text-muted);
+    --mdc-outlined-text-field-caret-color: var(--app-primary);
+    --mdc-outlined-text-field-label-text-color: var(--app-text-secondary);
+    --mdc-outlined-text-field-hover-label-text-color: var(--app-text);
+    --mdc-outlined-text-field-focus-label-text-color: var(--app-primary);
+    --mdc-outlined-text-field-disabled-input-text-color: var(--app-text-disabled);
+    --mdc-outlined-text-field-disabled-label-text-color: var(--app-text-disabled);
+    --mdc-outlined-text-field-disabled-outline-color: var(--app-border);
+    --mdc-outlined-text-field-error-caret-color: var(--app-error);
+    --mdc-outlined-text-field-error-label-text-color: var(--app-error);
+    --mdc-outlined-text-field-error-hover-label-text-color: var(--app-error);
+    --mdc-outlined-text-field-error-focus-label-text-color: var(--app-error);
+    --mdc-outlined-text-field-error-outline-color: var(--app-error);
+    --mdc-outlined-text-field-error-hover-outline-color: var(--app-error);
+    --mdc-outlined-text-field-error-focus-outline-color: var(--app-error);
+
+    // =======================================================================
+    // Form field - filled
+    // =======================================================================
+    --mdc-filled-text-field-container-color: var(--app-surface-sunken);
+    --mdc-filled-text-field-container-shape: var(--app-radius-sm);
+    --mdc-filled-text-field-active-indicator-color: var(--app-border-strong);
+    --mdc-filled-text-field-hover-active-indicator-color: var(--app-text-muted);
+    --mdc-filled-text-field-focus-active-indicator-color: var(--app-primary);
+    --mdc-filled-text-field-input-text-color: var(--app-text);
+    --mdc-filled-text-field-input-text-placeholder-color: var(--app-text-muted);
+    --mdc-filled-text-field-caret-color: var(--app-primary);
+    --mdc-filled-text-field-label-text-color: var(--app-text-secondary);
+    --mdc-filled-text-field-hover-label-text-color: var(--app-text);
+    --mdc-filled-text-field-focus-label-text-color: var(--app-primary);
+    --mdc-filled-text-field-disabled-container-color: var(--app-surface-sunken);
+    --mdc-filled-text-field-disabled-input-text-color: var(--app-text-disabled);
+    --mdc-filled-text-field-disabled-label-text-color: var(--app-text-disabled);
+    --mdc-filled-text-field-disabled-active-indicator-color: var(--app-border);
+    --mdc-filled-text-field-error-caret-color: var(--app-error);
+    --mdc-filled-text-field-error-label-text-color: var(--app-error);
+    --mdc-filled-text-field-error-hover-label-text-color: var(--app-error);
+    --mdc-filled-text-field-error-focus-label-text-color: var(--app-error);
+    --mdc-filled-text-field-error-active-indicator-color: var(--app-error);
+    --mdc-filled-text-field-error-hover-active-indicator-color: var(--app-error);
+    --mdc-filled-text-field-error-focus-active-indicator-color: var(--app-error);
+
+    // =======================================================================
+    // Form field - shared
+    // =======================================================================
+    --mat-form-field-container-height: 52px;
+    --mat-form-field-state-layer-color: var(--app-text);
+    --mat-form-field-hover-state-layer-opacity: 0.04;
+    --mat-form-field-focus-state-layer-opacity: 0.08;
+    --mat-form-field-leading-icon-color: var(--app-text-secondary);
+    --mat-form-field-trailing-icon-color: var(--app-text-secondary);
+    --mat-form-field-disabled-leading-icon-color: var(--app-text-disabled);
+    --mat-form-field-disabled-trailing-icon-color: var(--app-text-disabled);
+    --mat-form-field-enabled-select-arrow-color: var(--app-text-secondary);
+    --mat-form-field-disabled-select-arrow-color: var(--app-text-disabled);
+    --mat-form-field-focus-select-arrow-color: var(--app-primary);
+    --mat-form-field-select-option-text-color: var(--app-text);
+    --mat-form-field-select-disabled-option-text-color: var(--app-text-disabled);
+    --mat-form-field-error-text-color: var(--app-error);
+    --mat-form-field-error-trailing-icon-color: var(--app-error);
+    --mat-form-field-error-hover-trailing-icon-color: var(--app-error);
+    --mat-form-field-error-focus-trailing-icon-color: var(--app-error);
+    }
+
+    // =======================================================================
+    // Checkbox
+    // =======================================================================
+    .mat-mdc-checkbox {
+      --mdc-checkbox-selected-icon-color: var(--app-primary);
+      --mdc-checkbox-selected-hover-icon-color: var(--app-primary-hover);
+      --mdc-checkbox-selected-focus-icon-color: var(--app-primary-hover);
+      --mdc-checkbox-selected-checkmark-color: var(--app-text-on-primary);
+      --mdc-checkbox-selected-hover-state-layer-color: var(--app-primary);
+      --mdc-checkbox-selected-focus-state-layer-color: var(--app-primary);
+      --mdc-checkbox-selected-pressed-state-layer-color: var(--app-primary);
+      --mdc-checkbox-selected-hover-state-layer-opacity: 0.12;
+      --mdc-checkbox-selected-focus-state-layer-opacity: 0.16;
+      --mdc-checkbox-selected-pressed-state-layer-opacity: 0.2;
+      --mdc-checkbox-unselected-icon-color: var(--app-text-muted);
+      --mdc-checkbox-unselected-hover-icon-color: var(--app-text);
+      --mdc-checkbox-unselected-focus-icon-color: var(--app-text);
+      --mdc-checkbox-unselected-hover-state-layer-color: var(--app-text);
+      --mdc-checkbox-unselected-focus-state-layer-color: var(--app-text);
+      --mdc-checkbox-unselected-pressed-state-layer-color: var(--app-text);
+      --mdc-checkbox-unselected-hover-state-layer-opacity: 0.08;
+      --mdc-checkbox-unselected-focus-state-layer-opacity: 0.12;
+      --mdc-checkbox-unselected-pressed-state-layer-opacity: 0.16;
+      --mdc-checkbox-disabled-selected-icon-color: var(--app-text-disabled);
+      --mdc-checkbox-disabled-unselected-icon-color: var(--app-text-disabled);
+      --mdc-checkbox-disabled-selected-checkmark-color: var(--app-surface);
+    }
+
+    & {
+    // =======================================================================
+    // Slider (track / handle colours follow the system palette tokens)
+    // =======================================================================
+    --mat-slider-hover-state-layer-color: var(--app-primary-soft);
+    --mat-slider-focus-state-layer-color: var(--app-primary-soft-strong);
+    --mat-slider-ripple-color: var(--app-primary);
+
+    // =======================================================================
+    // Progress
+    // =======================================================================
+    --mdc-linear-progress-active-indicator-color: var(--app-primary);
+    --mdc-linear-progress-track-color: var(--app-progress-track);
+    --mdc-linear-progress-track-shape: var(--app-radius-pill);
+    --mdc-linear-progress-active-indicator-height: 4px;
+    --mdc-linear-progress-track-height: 4px;
+    --mdc-circular-progress-active-indicator-color: var(--app-primary);
+
+    // =======================================================================
+    // Stepper
+    // =======================================================================
+    --mat-stepper-container-color: transparent;
+    --mat-stepper-line-color: var(--app-border);
+    --mat-stepper-header-label-text-color: var(--app-text-secondary);
+    --mat-stepper-header-optional-label-text-color: var(--app-text-muted);
+    --mat-stepper-header-selected-state-label-text-color: var(--app-text);
+    --mat-stepper-header-error-state-label-text-color: var(--app-error);
+    --mat-stepper-header-hover-state-layer-color: var(--app-state-hover);
+    --mat-stepper-header-focus-state-layer-color: var(--app-state-focus);
+    --mat-stepper-header-icon-background-color: var(--app-surface-raised);
+    --mat-stepper-header-icon-foreground-color: var(--app-text-secondary);
+    --mat-stepper-header-selected-state-icon-background-color: var(--app-primary);
+    --mat-stepper-header-selected-state-icon-foreground-color: var(--app-text-on-primary);
+    --mat-stepper-header-done-state-icon-background-color: var(--app-surface-raised);
+    --mat-stepper-header-done-state-icon-foreground-color: var(--app-primary);
+    --mat-stepper-header-edit-state-icon-background-color: var(--app-primary);
+    --mat-stepper-header-edit-state-icon-foreground-color: var(--app-text-on-primary);
+    --mat-stepper-header-error-state-icon-background-color: var(--app-error);
+    --mat-stepper-header-error-state-icon-foreground-color: var(--app-text-on-primary);
+    }
+
+    & {
+    // =======================================================================
+    // Slider (track / handle colours)
+    // =======================================================================
+    --mdc-slider-handle-color: var(--app-primary);
+    --mdc-slider-focus-handle-color: var(--app-primary-hover);
+    --mdc-slider-hover-handle-color: var(--app-primary-hover);
+    --mdc-slider-active-track-color: var(--app-primary);
+    --mdc-slider-inactive-track-color: var(--app-border-strong);
+    --mdc-slider-label-container-color: var(--app-primary);
+    --mdc-slider-label-label-text-color: var(--app-text-on-primary);
+    --mdc-slider-with-overlap-handle-outline-color: var(--app-text-on-primary);
+    --mdc-slider-with-tick-marks-active-container-color: var(--app-text-on-primary);
+    --mdc-slider-with-tick-marks-inactive-container-color: var(--app-text-secondary);
+    --mdc-slider-with-tick-marks-disabled-container-color: var(--app-text-disabled);
+    --mdc-slider-disabled-handle-color: var(--app-text-disabled);
+    --mdc-slider-disabled-active-track-color: var(--app-text-disabled);
+    --mdc-slider-disabled-inactive-track-color: var(--app-border);
+
+    // =======================================================================
+    // Checkbox label + pressed thumb
+    // =======================================================================
+    --mdc-checkbox-selected-pressed-icon-color: var(--app-primary-active);
+    --mat-checkbox-label-text-color: var(--app-text);
+    --mat-checkbox-disabled-label-color: var(--app-text-disabled);
+
+    // =======================================================================
+    // Chips with icons / trailing actions
+    // =======================================================================
+    --mdc-chip-with-icon-disabled-icon-color: var(--app-text-disabled);
+    --mdc-chip-with-trailing-icon-trailing-icon-color: var(--app-text-secondary);
+    --mdc-chip-with-trailing-icon-disabled-trailing-icon-color: var(--app-text-disabled);
+    --mdc-chip-flat-disabled-selected-container-color: var(--app-surface-raised);
+    --mat-chip-trailing-action-state-layer-color: var(--app-text);
+    --mat-chip-selected-trailing-icon-color: var(--app-text-on-primary);
+    --mat-chip-selected-trailing-action-state-layer-color: var(--app-text-on-primary);
+    --mat-chip-selected-disabled-trailing-icon-color: var(--app-text-disabled);
+
+    // =======================================================================
+    // Autocomplete + option groups
+    // =======================================================================
+    --mat-autocomplete-background-color: var(--app-surface-overlay);
+    --mat-autocomplete-container-shape: var(--app-radius-sm);
+    --mat-autocomplete-container-elevation-shadow: var(--app-shadow-md);
+    --mat-optgroup-label-text-color: var(--app-text-secondary);
+
+    // =======================================================================
+    // Disabled button state layers
+    // =======================================================================
+    --mat-text-button-disabled-state-layer-color: transparent;
+    --mat-filled-button-disabled-state-layer-color: transparent;
+    --mat-protected-button-disabled-state-layer-color: transparent;
+    --mat-outlined-button-disabled-state-layer-color: transparent;
+    --mat-icon-button-disabled-state-layer-color: transparent;
+
+    // =======================================================================
+    // Selection list (used by the picker dialogs)
+    // =======================================================================
+    --mat-list-active-indicator-color: var(--app-primary-soft-strong);
+    --mdc-list-list-item-container-color: transparent;
+    --mdc-list-list-item-label-text-color: var(--app-text);
+    --mdc-list-list-item-supporting-text-color: var(--app-text-secondary);
+    --mdc-list-list-item-hover-label-text-color: var(--app-text);
+    --mdc-list-list-item-focus-label-text-color: var(--app-text);
+    --mdc-list-list-item-leading-icon-color: var(--app-text-secondary);
+    --mdc-list-list-item-trailing-icon-color: var(--app-text-secondary);
+    --mdc-list-list-item-selected-trailing-icon-color: var(--app-primary);
+    --mdc-list-list-item-leading-avatar-color: var(--app-surface-raised);
+    --mdc-list-list-item-hover-state-layer-color: var(--app-state-hover);
+    --mdc-list-list-item-focus-state-layer-color: var(--app-state-focus);
+    --mdc-list-list-item-disabled-label-text-color: var(--app-text-disabled);
+    --mdc-list-list-item-disabled-leading-icon-color: var(--app-text-disabled);
+    --mdc-list-list-item-disabled-trailing-icon-color: var(--app-text-disabled);
+    --mdc-list-list-item-disabled-state-layer-color: transparent;
+
+    // =======================================================================
+    // Pseudo checkboxes (list options)
+    // =======================================================================
+    --mat-full-pseudo-checkbox-selected-icon-color: var(--app-primary);
+    --mat-full-pseudo-checkbox-selected-checkmark-color: var(--app-text-on-primary);
+    --mat-full-pseudo-checkbox-unselected-icon-color: var(--app-text-muted);
+    --mat-full-pseudo-checkbox-disabled-selected-icon-color: var(--app-text-disabled);
+    --mat-full-pseudo-checkbox-disabled-selected-checkmark-color: var(--app-surface);
+    --mat-full-pseudo-checkbox-disabled-unselected-icon-color: var(--app-text-disabled);
+    --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--app-primary);
+    --mat-minimal-pseudo-checkbox-disabled-selected-checkmark-color: var(--app-text-disabled);
+    }
+  }
+}
+
+/// Global polish for Material internals that cannot be expressed through
+/// design tokens (hairlines, scrims, scrollbars, selection).
+@mixin styles() {
+  // Hairline borders on floating surfaces so they read on both themes.
+  html[data-theme] .mat-mdc-dialog-surface,
+  html[data-theme] .mat-mdc-menu-panel,
+  html[data-theme] .mat-mdc-select-panel {
+    border: 1px solid var(--app-border);
+  }
+
+  // Dialog / menu scroll areas keep their own overflow, only the frame changes.
+  html[data-theme] .cdk-overlay-backdrop.cdk-overlay-dark-backdrop {
+    background: var(--app-scrim);
+  }
+
+  // Dialog titles share the brand weight of the page headings.
+  html[data-theme] .mat-mdc-dialog-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  // Outlined form fields: slightly lighter label when empty for hierarchy.
+  html[data-theme] .mat-mdc-form-field.mat-form-field-appearance-outline .mdc-notched-outline__notch {
+    border-left: none;
+  }
+
+  // Selection and scrollbars.
+  html[data-theme] ::selection {
+    background: var(--app-primary-soft-strong);
+    color: var(--app-text);
+  }
+
+  html[data-theme] * {
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
+
+  html[data-theme] ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  html[data-theme] ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html[data-theme] ::-webkit-scrollbar-thumb {
+    background: var(--app-scrollbar-thumb);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: var(--app-radius-pill);
+  }
+
+  html[data-theme] ::-webkit-scrollbar-thumb:hover {
+    background: var(--app-scrollbar-thumb-hover);
+    background-clip: content-box;
+  }
+
+  // Checkbox / radio-style controls keep pointer feedback on their label.
+  html[data-theme] .mat-mdc-checkbox .mdc-label {
+    color: var(--app-text);
+  }
+
+  // The logo artwork carries a white wordmark, so it needs a dark plate on the
+  // light theme's near-white background.
+  html[data-theme='light'] .brand-logo {
+    background: var(--app-media-bg);
+    border-radius: var(--app-radius-md);
+    box-shadow: var(--app-shadow-sm);
+    padding: 6px 10px;
+  }
+
+  // Chips rendered inside cards sit on a raised surface; keep them readable.
+  html[data-theme] .mat-mdc-card .mat-mdc-chip.mat-mdc-standard-chip {
+    --mdc-chip-elevated-container-color: var(--app-surface-sunken);
+    --mdc-chip-outline-color: var(--app-border);
+  }
+
+  // Snack bars get a coloured edge that mirrors the notification kind.
+  html[data-theme] .mat-mdc-snack-bar-container.agenttube-snack {
+    border: 1px solid var(--app-border);
+    border-left: 4px solid var(--app-accent-cyan);
+  }
+
+  html[data-theme] .mat-mdc-snack-bar-container.agenttube-snack-success {
+    border-left-color: var(--app-accent-cyan);
+  }
+
+  html[data-theme] .mat-mdc-snack-bar-container.agenttube-snack-error {
+    border-left-color: var(--app-error);
+  }
+}

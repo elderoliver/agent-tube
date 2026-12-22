@@ -1,4 +1,4 @@
-.effects-shell {
+﻿.effects-shell {
   max-width: 960px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -15,12 +15,22 @@
 
 .effects-header h1 {
   margin: 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .center-spinner {
@@ -28,7 +38,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 24px 0;
 }
 
@@ -38,8 +48,29 @@
 
 .category-title {
   margin: 0 0 12px;
-  color: #ffffff;
+  color: var(--app-text);
   font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.effect-card {
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    transform var(--app-transition);
+
+  &:hover {
+    border-color: var(--app-accent-purple-border);
+    box-shadow: var(--app-shadow-md);
+    transform: translateY(-3px);
+  }
+
+  mat-card-title {
+    font-size: 17px;
+    font-weight: 600;
+  }
 }
 
 .effect-grid {
@@ -50,13 +81,13 @@
 
 .effect-description {
   margin: 8px 0 0;
-  color: #ffffff;
+  color: var(--app-text);
   word-break: break-word;
 }
 
 .effect-params {
   margin: 8px 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
   word-break: break-word;
 }

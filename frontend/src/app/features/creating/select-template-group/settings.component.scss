@@ -1,16 +1,16 @@
-.settings-panel {
+﻿.settings-panel {
   padding: 8px 0;
 }
 
 .hint {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   margin: 0 0 20px;
 }
 
 .selection-summary {
   display: block;
   margin-top: 4px;
-  color: #00d9ff;
+  color: var(--app-accent-cyan);
 }
 
 .section {
@@ -19,7 +19,7 @@
 
 .section h3 {
   margin: 0 0 12px;
-  color: #ffffff;
+  color: var(--app-text);
   font-size: 15px;
   font-weight: 500;
 }
@@ -35,7 +35,7 @@
 }
 
 .error-text {
-  color: #ff1744;
+  color: var(--app-error);
   margin: 8px 0;
 }
 

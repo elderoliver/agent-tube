@@ -1,25 +1,83 @@
-.recent-projects {
+﻿.recent-projects {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+.recent-projects > mat-spinner {
+  margin: 24px auto;
+}
+
 .project-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
 }
 
 .project-card {
   cursor: pointer;
-  transition: transform 0.1s ease;
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    transform var(--app-transition);
 }
 
 .project-card:hover {
-  transform: translateY(-2px);
+  border-color: var(--app-primary-border);
+  box-shadow: var(--app-shadow-md);
+  transform: translateY(-3px);
+}
+
+.project-card mat-card-title {
+  color: var(--app-text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.project-card mat-card-subtitle {
+  color: var(--app-text-secondary);
+  font-size: 12.5px;
+}
+
+.project-card mat-card-content {
+  margin-bottom: 0;
+}
+
+// Status pill: cyan accent on the soft tinted background.
+.project-card .mat-mdc-standard-chip {
+  --mdc-chip-elevated-container-color: var(--app-accent-cyan-soft);
+  --mdc-chip-label-text-color: var(--app-accent-cyan);
+  --mdc-chip-outline-color: var(--app-accent-cyan-border);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .empty-state,
 .error-state {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
+}
+
+.empty-state,
+.error-state {
+  background: var(--app-surface);
+  border: 1px dashed var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  padding: 24px;
+  text-align: center;
+}
+
+.empty-state p,
+.error-state p {
+  margin: 0 0 8px;
+}
+
+.error-state p {
+  color: var(--app-error);
+}
+
+.error-state {
+  border-color: var(--app-error-border);
 }

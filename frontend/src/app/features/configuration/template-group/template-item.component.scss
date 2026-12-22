@@ -1,4 +1,4 @@
-.items-shell {
+﻿.items-shell {
   max-width: 860px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -15,12 +15,22 @@
 
 .items-header h1 {
   margin: 8px 0 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .center-spinner {
@@ -28,7 +38,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 24px 0;
 }
 
@@ -36,6 +46,18 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.item-card {
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    background-color var(--app-transition);
+
+  &:hover {
+    border-color: var(--app-border-strong);
+    background-color: var(--app-surface-hover);
+  }
 }
 
 .item-row {
@@ -52,11 +74,11 @@
 }
 
 .item-name {
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .item-order {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 

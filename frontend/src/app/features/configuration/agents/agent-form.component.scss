@@ -1,4 +1,4 @@
-.full-width {
+﻿.full-width {
   width: 100%;
 }
 
@@ -6,12 +6,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 8px 0;
 }
 
 .error-text {
-  color: #ff1744;
+  color: var(--app-error);
   margin: 8px 0;
 }
 
@@ -21,16 +21,16 @@
   align-items: center;
   gap: 6px;
   margin: -8px 0 4px;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 
 .prompt-hint code {
-  background: rgba(98, 105, 125, 0.2);
-  border-radius: 4px;
+  background: var(--app-border-subtle);
+  border-radius: var(--app-radius-xs);
   padding: 2px 6px;
-  color: #00d9ff;
-  font-family: 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+  color: var(--app-accent-cyan);
+  font-family: var(--app-font-mono);
 }
 
 .template-button {

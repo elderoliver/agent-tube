@@ -11,6 +11,7 @@ import { AGENT_PROMPT_VARIABLES, Agent, providerLabel } from '../../../core/mode
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { AgentFormComponent, AgentFormData } from './agent-form.component';
 
 /** Standard video-editing prompt offered when creating a new agent. */
@@ -46,6 +47,7 @@ You need to suggest this kind of template `;
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    ThemeToggleComponent,
   ],
   templateUrl: './agents.component.html',
   styleUrls: ['./agents.component.scss'],

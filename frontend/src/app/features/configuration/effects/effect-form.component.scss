@@ -1,15 +1,15 @@
-.full-width {
+﻿.full-width {
   width: 100%;
 }
 
 .effect-description {
   margin: 4px 0 12px;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 13px;
 }
 
 .error-text {
-  color: #ff1744;
+  color: var(--app-error);
   margin: 8px 0;
 }
 

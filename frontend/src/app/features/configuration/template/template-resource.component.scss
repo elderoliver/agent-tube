@@ -1,4 +1,4 @@
-.resources-shell {
+﻿.resources-shell {
   max-width: 960px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -15,7 +15,10 @@
 
 .resources-header h1 {
   margin: 8px 0 0;
-  color: #ffffff;
+  color: var(--app-text);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .header-actions {
@@ -30,7 +33,7 @@
 }
 
 .state-message {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   padding: 24px 0;
 }
 
@@ -38,9 +41,9 @@
 .resources-section {
   margin: 8px 0 24px;
   padding: 16px;
-  border: 1px solid #262b3d;
-  border-radius: 8px;
-  background: #10131f;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-sunken);
 }
 
 .section-header {
@@ -53,13 +56,13 @@
 
 .section-header h2 {
   margin: 0;
-  color: #ffffff;
+  color: var(--app-text);
   font-size: 16px;
   font-weight: 500;
 }
 
 .effects-empty {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 13px;
 }
 
@@ -81,9 +84,9 @@
   align-items: center;
   gap: 2px;
   padding: 4px 4px 4px 10px;
-  border-radius: 16px;
-  background: #1c2030;
-  border: 1px solid #262b3d;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-raised);
+  border: 1px solid var(--app-border);
   max-width: 100%;
 }
 
@@ -92,7 +95,7 @@
 }
 
 .effect-name {
-  color: #ffffff;
+  color: var(--app-text);
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
@@ -116,7 +119,7 @@
 }
 
 .effects-label {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -132,7 +135,7 @@
   align-items: flex-start;
   gap: 16px;
   padding: 16px;
-  background-color: #151827;
+  background-color: var(--app-surface);
 }
 
 .preview {
@@ -142,9 +145,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0d0f1a;
-  border: 1px solid #262b3d;
-  border-radius: 8px;
+  background: var(--app-surface-sunken);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
   overflow: hidden;
 }
 
@@ -164,7 +167,7 @@
   font-size: 36px;
   width: 36px;
   height: 36px;
-  color: #62697d;
+  color: var(--app-text-muted);
 }
 
 .resource-info {
@@ -177,13 +180,13 @@
 
 .prompt-text {
   margin: 8px 0 0;
-  color: #ffffff;
+  color: var(--app-text);
   word-break: break-word;
 }
 
 .meta {
   margin: 4px 0 0;
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   font-size: 12px;
   word-break: break-word;
 }
@@ -200,7 +203,7 @@
 }
 
 .meta .unset {
-  color: #6b7185;
+  color: var(--app-text-muted);
   font-style: italic;
 }
 

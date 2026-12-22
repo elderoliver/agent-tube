@@ -13,6 +13,7 @@ import {
 } from '../../../core/models/effect';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 
 interface CategoryGroup {
   category: string;
@@ -32,6 +33,7 @@ const CATEGORY_ORDER = ['visual', 'transition', 'time', 'audio'];
     MatChipsModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    ThemeToggleComponent,
   ],
   templateUrl: './effects.component.html',
   styleUrls: ['./effects.component.scss'],

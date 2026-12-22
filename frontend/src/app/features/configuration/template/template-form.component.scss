@@ -1,4 +1,4 @@
-.full-width {
+﻿.full-width {
   width: 100%;
 }
 
@@ -10,11 +10,11 @@
 }
 
 .slider-label {
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .slider-value {
-  color: #a7acbd;
+  color: var(--app-text-secondary);
   min-width: 44px;
   text-align: right;
 }
@@ -30,7 +30,7 @@
 }
 
 .error-text {
-  color: #ff1744;
+  color: var(--app-error);
   margin: 8px 0;
 }
 
