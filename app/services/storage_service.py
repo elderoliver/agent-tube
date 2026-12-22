@@ -28,6 +28,17 @@ def transcripts_dir(project_id: int) -> Path:
     return base
 
 
+def assets_dir(project_id: int) -> Path:
+    """Return the project's ``assets`` folder path (created if missing).
+
+    Downloaded media (for example SerpAPI results for ``PROMPT_*`` resources)
+    is stored here.
+    """
+    base = _project_dir(project_id) / "assets"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
 def clear_transcripts(project_id: int) -> None:
     """Delete every saved transcript file for a project.
 
@@ -124,11 +135,24 @@ def save_upload(upload_file, destination) -> int:
     return total
 
 
+def _is_resource_file_path(p: Path) -> bool:
+    """True when ``p`` is inside the template assets tree or a project assets folder."""
+    templates_root = (ASSETS_DIR / "templates").resolve()
+    if p.is_relative_to(templates_root):
+        return True
+    projects_root = PROJECTS_DIR.resolve()
+    if not p.is_relative_to(projects_root):
+        return False
+    parts = p.relative_to(projects_root).parts
+    # data/projects/{projectId}/assets/...
+    return len(parts) >= 3 and parts[1] == "assets"
+
+
 def resolve_template_resource_file(path: str | None) -> Path | None:
     """Resolve a locally-stored template resource file for serving.
 
     Returns ``None`` for remote URLs, missing files, or paths outside the
-    template assets tree.
+    template assets tree and the project assets folders.
     """
     if not path or path.startswith(("http://", "https://")):
         return None
@@ -136,8 +160,7 @@ def resolve_template_resource_file(path: str | None) -> Path | None:
         p = Path(path).resolve()
     except Exception:
         return None
-    templates_root = (ASSETS_DIR / "templates").resolve()
-    if p.is_relative_to(templates_root) and p.is_file():
+    if _is_resource_file_path(p) and p.is_file():
         return p
     return None
 
@@ -150,6 +173,22 @@ def delete_template_resource_file(path: str | None) -> None:
         p = Path(path).resolve()
     except Exception:
         return
-    templates_root = (ASSETS_DIR / "templates").resolve()
-    if p.is_relative_to(templates_root) and p.exists():
+    if _is_resource_file_path(p) and p.exists():
+        p.unlink(missing_ok=True)
+
+
+def delete_project_asset_file(project_id: int, path: str | None) -> None:
+    """Delete a downloaded asset living inside the project's ``assets`` folder.
+
+    Files outside that folder (for example uploads shared with the source
+    template under ``data/assets/templates``) are left untouched.
+    """
+    if not path or path.startswith(("http://", "https://")):
+        return
+    try:
+        p = Path(path).resolve()
+    except Exception:
+        return
+    assets_root = (_project_dir(project_id) / "assets").resolve()
+    if p.is_relative_to(assets_root) and p.exists():
         p.unlink(missing_ok=True)

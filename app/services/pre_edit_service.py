@@ -26,7 +26,13 @@ from app.effects.list_effects import get_effect, resolve_parameters
 from app.errors import ApiError
 from app.models.resource import RESOURCE_TYPES
 from app.models.transcript import TranscriptRead
-from app.services import job_service, llm_service, storage_service, transcription_service
+from app.services import (
+    job_service,
+    llm_service,
+    serpapi_service,
+    storage_service,
+    transcription_service,
+)
 from app.utils import normalize_time_ini, utc_now_iso
 
 logger = logging.getLogger("agenttube")
@@ -44,6 +50,13 @@ _SUGGESTION_PROGRESS_START = 90
 
 # Resource kinds the editing agent fills with a generated prompt ("action").
 _PROMPT_RESOURCE_TYPES = ("PROMPT_IMAGE", "PROMPT_VIDEO", "PROMPT_AUDIO")
+
+# Media kind searched via SerpAPI for each PROMPT_* resource type.
+_PROMPT_TYPE_MEDIA_KIND = {
+    "PROMPT_IMAGE": "IMAGE",
+    "PROMPT_VIDEO": "VIDEO",
+    "PROMPT_AUDIO": "AUDIO",
+}
 
 # Text injected into the {output_format} placeholder of the saved agent prompt.
 OUTPUT_FORMAT = """\
@@ -328,11 +341,59 @@ def _normalize_effect_values(effect_name: str, params: list) -> list[str]:
         return ([str(p) for p in params] + [None, None, None, None])[:4]
 
 
+def _cleanup_generated_assets(conn: sqlite3.Connection, project_id: int) -> None:
+    """Delete media downloaded for the previous run of generated templates.
+
+    Only files inside the project's own ``assets`` folder are removed; uploads
+    shared with the source templates are left on disk.
+    """
+    rows = conn.execute(
+        "SELECT r.file_path FROM tblTemplateResource r "
+        "JOIN tblTemplate t ON t.id = r.template_id "
+        "WHERE t.project_id = ? AND r.file_path IS NOT NULL",
+        (project_id,),
+    ).fetchall()
+    for row in rows:
+        storage_service.delete_project_asset_file(project_id, row["file_path"])
+
+
+def _resolve_prompt_resource(
+    conn: sqlite3.Connection,
+    project_id: int,
+    resource_id: int,
+    type_: str,
+    prompt: str,
+    report: MessageCallback | None = None,
+) -> tuple[str | None, str | None]:
+    """Search ``prompt`` via SerpAPI, download the first result and store its path.
+
+    Returns ``(file_path, warning)``. Failures are non-fatal: the resource keeps
+    an empty ``file_path`` and a warning message is returned for the UI.
+    """
+    kind = _PROMPT_TYPE_MEDIA_KIND.get(type_)
+    if kind is None:
+        return None, None
+    notify = report or (lambda message: None)
+    notify(f"Searching {kind.lower()} for \"{prompt}\"...")
+    try:
+        path = serpapi_service.resolve_media(kind, prompt, storage_service.assets_dir(project_id))
+    except ApiError as exc:
+        logger.warning("Could not resolve %s resource %s: %s", type_, resource_id, exc.message)
+        return None, exc.message
+    if path is None:
+        message = f"No {kind.lower()} result was found for \"{prompt}\"."
+        logger.warning("Could not resolve %s resource %s: %s", type_, resource_id, message)
+        return None, message
+    row = resource_dal.update(conn, resource_id, {"file_path": path})
+    return (row["file_path"] if row else path), None
+
+
 def persist_generated_templates(
     conn: sqlite3.Connection,
     project_id: int,
     items: list,
     templates: list[dict],
+    progress: MessageCallback | None = None,
 ) -> list[dict]:
     """Save each agent-selected template as a project-scoped ``tblTemplate``.
 
@@ -341,13 +402,20 @@ def persist_generated_templates(
     ``action`` value is stored on ``tblTemplateResource.prompt`` and its
     ``timeIni`` value (the timestamp where the resource starts appearing) on
     ``tblTemplateResource.time_ini``.
+
+    File resources (IMAGE/VIDEO/AUDIO) keep the source ``file_path``. Prompt
+    resources (PROMPT_IMAGE/PROMPT_VIDEO/PROMPT_AUDIO) are resolved through
+    SerpAPI: the first best result for the prompt is downloaded into the
+    project's ``assets`` folder and stored on ``file_path``.
     """
     source_by_id = {t["id"]: t for t in templates}
     now = utc_now_iso()
 
     # Idempotency: replace any previously generated project-scoped templates.
-    # Cascading foreign keys remove their resources and effects; resource files
-    # are shared with the source templates, so they are left on disk.
+    # Cascading foreign keys remove their resources and effects; files downloaded
+    # for a previous run are removed from the project's assets folder, while
+    # uploads shared with the source templates stay on disk.
+    _cleanup_generated_assets(conn, project_id)
     conn.execute("DELETE FROM tblTemplate WHERE project_id = ?", (project_id,))
 
     saved: list[dict] = []
@@ -413,12 +481,23 @@ def persist_generated_templates(
                 time_ini,
                 now,
             )
+            warning: str | None = None
+            if type_ in _PROMPT_RESOURCE_TYPES and prompt:
+                # Resolve the prompt to a downloaded media file (first best result).
+                file_path, warning = _resolve_prompt_resource(
+                    conn, project_id, resource_id, type_, prompt, progress
+                )
+            row = resource_dal.get_by_id(conn, resource_id) or {}
             resources_saved.append(
                 {
                     "id": resource_id,
                     "type": type_,
                     "action": prompt,
+                    "prompt": prompt,
+                    "filePath": row.get("file_path", file_path),
                     "timeIni": time_ini,
+                    "updatedAt": row.get("updated_at"),
+                    "warning": warning,
                 }
             )
 
@@ -473,7 +552,7 @@ def generate_suggestion(
             "The AI agent returned an empty response.",
         )
     items = parse_agent_json(content)
-    saved = persist_generated_templates(conn, project_id, items, templates)
+    saved = persist_generated_templates(conn, project_id, items, templates, progress=progress)
     record = {
         "agentId": agent.get("id"),
         "agentName": agent.get("name") or "",

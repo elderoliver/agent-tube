@@ -4,8 +4,19 @@ export interface GeneratedTemplateResource {
   type: string;
   /** The agent text; stored on `tblTemplateResource.prompt` (null for file resources). */
   action?: string | null;
+  /** Search prompt stored on `tblTemplateResource.prompt` (null for file resources). */
+  prompt?: string | null;
+  /**
+   * URL or locally-stored path of the resource: the source file for
+   * IMAGE/VIDEO/AUDIO and the downloaded SerpAPI result for PROMPT_* types.
+   */
+  filePath?: string | null;
   /** Video timestamp where the resource starts appearing (`MM:SS`, e.g. `"01:35"`). */
   timeIni?: string | null;
+  /** Last update timestamp of the resource (used to cache-bust file previews). */
+  updatedAt?: string | null;
+  /** Non-fatal warning raised while resolving the resource (e.g. no SerpAPI result). */
+  warning?: string | null;
 }
 
 /** An effect filled in by the agent for a generated template. */

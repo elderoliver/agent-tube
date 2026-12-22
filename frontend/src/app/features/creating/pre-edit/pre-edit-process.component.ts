@@ -5,7 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
-import { PreEditSuggestion } from '../../../core/models/suggestion';
+import { isUrl } from '../../../core/models/resource';
+import { GeneratedTemplateResource, PreEditSuggestion } from '../../../core/models/suggestion';
 import { Transcript, TranscriptSegment, TranscriptWord } from '../../../core/models/transcript';
 import { providerLabel } from '../../../core/models/agent';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -34,6 +35,8 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
+  /** Resource ids whose preview failed to load (shows the placeholder instead). */
+  private failedPreviews = new Set<number>();
 
   constructor(
     private processService: ProcessService,
@@ -90,6 +93,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.suggestion = null;
     this.suggestionError = null;
     this.wordLines = [];
+    this.failedPreviews.clear();
     this.processService.startPreEdit(this.project.id).subscribe({
       next: () => {
         if (this.destroyed) {
@@ -185,6 +189,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         }
         this.suggestion = suggestion;
         this.suggestionError = null;
+        this.failedPreviews.clear();
       },
       error: (err) => {
         if (this.destroyed) {
@@ -197,6 +202,78 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   providerLabel(vendor: string): string {
     return providerLabel(vendor);
+  }
+
+  /**
+   * Media kind used to render the resource preview. Prompt resources preview
+   * the media downloaded from the SerpAPI result.
+   */
+  mediaKind(type: string): 'IMAGE' | 'VIDEO' | 'AUDIO' | null {
+    switch ((type || '').toUpperCase()) {
+      case 'IMAGE':
+      case 'PROMPT_IMAGE':
+        return 'IMAGE';
+      case 'VIDEO':
+      case 'PROMPT_VIDEO':
+        return 'VIDEO';
+      case 'AUDIO':
+      case 'PROMPT_AUDIO':
+        return 'AUDIO';
+      default:
+        return null;
+    }
+  }
+
+  placeholderIcon(type: string): string {
+    switch (this.mediaKind(type)) {
+      case 'IMAGE':
+        return 'image';
+      case 'VIDEO':
+        return 'movie';
+      case 'AUDIO':
+        return 'audiotrack';
+      default:
+        return 'notes';
+    }
+  }
+
+  isUrl(value: string | null | undefined): boolean {
+    return isUrl(value);
+  }
+
+  /**
+   * Resolves the source used to preview a generated resource.
+   * Remote URLs are used as-is; locally stored files (source uploads and
+   * downloaded SerpAPI results) are served through the resource file endpoint.
+   */
+  previewUrl(resource: GeneratedTemplateResource): string | null {
+    const path = resource.filePath;
+    if (!path || (resource.id != null && this.failedPreviews.has(resource.id))) {
+      return null;
+    }
+    if (isUrl(path)) {
+      return path;
+    }
+    if (resource.id == null) {
+      return null;
+    }
+    const version = resource.updatedAt ? `?v=${encodeURIComponent(resource.updatedAt)}` : '';
+    return `/api/resources/${resource.id}/file${version}`;
+  }
+
+  fileName(resource: GeneratedTemplateResource): string {
+    const segments = (resource.filePath || '')
+      .replace(/\\/g, '/')
+      .split('/')
+      .filter((segment) => !!segment);
+    return segments.length ? segments[segments.length - 1] : resource.filePath || '';
+  }
+
+  /** Hides a broken preview and falls back to the placeholder icon. */
+  onPreviewError(resource: GeneratedTemplateResource): void {
+    if (resource.id != null) {
+      this.failedPreviews.add(resource.id);
+    }
   }
 
   /**
