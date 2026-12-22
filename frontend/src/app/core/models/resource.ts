@@ -20,6 +20,8 @@ export interface TemplateResource {
   positionY?: number | null;
   /** Explicit ordering; `null` when not set (unset resources are listed last). */
   sortOrder?: number | null;
+  /** Video timestamp where the resource starts appearing (`MM:SS`, e.g. `"01:35"`). */
+  timeIni?: string | null;
   effects?: AppliedEffect[];
   createdAt?: string;
   updatedAt?: string;

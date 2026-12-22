@@ -442,6 +442,12 @@ CREATE INDEX IF NOT EXISTS idx_resource_effects_resource ON tblResourceEffects (
 PRAGMA foreign_keys = ON;
 """
 
+_MIGRATION_012 = """
+-- Resources carry the timestamp where they start appearing in the video (set
+-- by the editing agent, MM:SS / HH:MM:SS text; NULL when not set).
+ALTER TABLE tblTemplateResource ADD COLUMN time_ini TEXT;
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -454,6 +460,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (9, _MIGRATION_009),
     (10, _MIGRATION_010),
     (11, _MIGRATION_011),
+    (12, _MIGRATION_012),
 ]
 
 

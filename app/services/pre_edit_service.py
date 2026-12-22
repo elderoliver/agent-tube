@@ -27,7 +27,7 @@ from app.errors import ApiError
 from app.models.resource import RESOURCE_TYPES
 from app.models.transcript import TranscriptRead
 from app.services import job_service, llm_service, storage_service, transcription_service
-from app.utils import utc_now_iso
+from app.utils import normalize_time_ini, utc_now_iso
 
 logger = logging.getLogger("agenttube")
 
@@ -54,7 +54,11 @@ exactly one object for each template you selected. Use this shape:
   {
     "templateId": 1,
     "resources": [
-      { "type": "PROMPT_IMAGE", "action": "text to search/generate (null for IMAGE/VIDEO/AUDIO)" }
+      {
+        "type": "PROMPT_IMAGE",
+        "action": "text to search/generate (null for IMAGE/VIDEO/AUDIO)",
+        "timeIni": "01:35"
+      }
     ],
     "effects": [
       { "effectName": "EFFECT_CUT_VIDEO", "parameters": ["0", "5"] }
@@ -67,6 +71,9 @@ Rules:
 - "resources" lists the resources of that template in the provided order. For
   PROMPT_IMAGE, PROMPT_VIDEO or PROMPT_AUDIO set "action" to the prompt text;
   for IMAGE, VIDEO or AUDIO set "action" to null.
+- Every resource must include "timeIni": the timestamp, in MM:SS format, where
+  the resource starts appearing in the video, taken from the transcription
+  timestamps (for example "01:35"). Zero-pad minutes and seconds.
 - "effects" lists the effects of that template, each with "effectName" and
   "parameters" (the parameter values in the order shown in the template catalog).
 """
@@ -152,7 +159,11 @@ def build_template_catalog(templates: list[dict]) -> list[dict]:
                 "templateName": template["name"],
                 "prompt": template.get("prompt") or "",
                 "resources": [
-                    {"type": r["type"], "prompt": r.get("prompt") or ""}
+                    {
+                        "type": r["type"],
+                        "prompt": r.get("prompt") or "",
+                        "timeIni": r.get("time_ini"),
+                    }
                     for r in template.get("resources", [])
                 ],
                 "effects": [
@@ -327,7 +338,9 @@ def persist_generated_templates(
 
     ``items`` is the parsed JSON array; ``templates`` is the loaded catalog used
     to copy the source template's fixed fields and resource files. The agent's
-    ``action`` value is stored on ``tblTemplateResource.prompt``.
+    ``action`` value is stored on ``tblTemplateResource.prompt`` and its
+    ``timeIni`` value (the timestamp where the resource starts appearing) on
+    ``tblTemplateResource.time_ini``.
     """
     source_by_id = {t["id"]: t for t in templates}
     now = utc_now_iso()
@@ -372,6 +385,14 @@ def persist_generated_templates(
                 continue
             matched = _pop_matching_resource(remaining, type_)
             action = entry.get("action")
+            # Accept the documented camelCase key and, defensively, snake_case.
+            raw_time_ini = entry.get("timeIni")
+            if raw_time_ini is None:
+                raw_time_ini = entry.get("time_ini")
+            time_ini = normalize_time_ini(raw_time_ini)
+            if time_ini is None:
+                # Keep a timestamp already configured on the source resource.
+                time_ini = matched.get("time_ini")
             if type_ in _PROMPT_RESOURCE_TYPES:
                 prompt = (str(action).strip() if action is not None else "") or None
                 file_path = None
@@ -389,10 +410,16 @@ def persist_generated_templates(
                 matched.get("position_x"),
                 matched.get("position_y"),
                 matched.get("sort_order"),
+                time_ini,
                 now,
             )
             resources_saved.append(
-                {"id": resource_id, "type": type_, "action": prompt}
+                {
+                    "id": resource_id,
+                    "type": type_,
+                    "action": prompt,
+                    "timeIni": time_ini,
+                }
             )
 
         effects_saved: list[dict] = []

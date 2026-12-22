@@ -15,7 +15,7 @@ from app.models.effect import EffectRead
 from app.models.resource import RESOURCE_TYPES, ResourceRead
 from app.models.template import TemplateCreate, TemplateRead, TemplateSummary, TemplateUpdate
 from app.services import storage_service
-from app.utils import utc_now_iso
+from app.utils import normalize_time_ini, utc_now_iso
 
 router = APIRouter(prefix="/api", tags=["templates"])
 
@@ -272,6 +272,7 @@ def create_resource(
     position_x: Optional[str] = Form(None, alias="positionX"),
     position_y: Optional[str] = Form(None, alias="positionY"),
     sort_order: Optional[str] = Form(None, alias="sortOrder"),
+    time_ini: Optional[str] = Form(None, alias="timeIni"),
     file: Optional[UploadFile] = File(None),
     conn=Depends(get_db),
 ) -> dict:
@@ -317,6 +318,7 @@ def create_resource(
         position_x_value,
         position_y_value,
         sort_order_value,
+        normalize_time_ini(time_ini),
         utc_now_iso(),
     )
     row = resource_dal.get_by_id(conn, resource_id)
@@ -334,6 +336,7 @@ def update_resource(
     position_x: Optional[str] = Form(None, alias="positionX"),
     position_y: Optional[str] = Form(None, alias="positionY"),
     sort_order: Optional[str] = Form(None, alias="sortOrder"),
+    time_ini: Optional[str] = Form(None, alias="timeIni"),
     file: Optional[UploadFile] = File(None),
     conn=Depends(get_db),
 ) -> dict:
@@ -365,6 +368,8 @@ def update_resource(
         if sort_order_value is not None and sort_order_value < 0:
             raise ApiError(400, "VALIDATION_ERROR", "sortOrder must be >= 0.")
         fields["sort_order"] = sort_order_value
+    if time_ini is not None:
+        fields["time_ini"] = normalize_time_ini(time_ini)
 
     has_file = file is not None and bool(file.filename)
     has_url = bool((url or "").strip())

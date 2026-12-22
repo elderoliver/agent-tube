@@ -55,6 +55,7 @@ export class ResourceFormComponent {
       positionX: [null],
       positionY: [null],
       sortOrder: [null],
+      timeIni: [''],
     });
     if (data?.resource) {
       this.populate(data.resource);
@@ -86,6 +87,7 @@ export class ResourceFormComponent {
       positionX: r.positionX ?? null,
       positionY: r.positionY ?? null,
       sortOrder: r.sortOrder ?? null,
+      timeIni: r.timeIni ?? '',
     });
     if (r.filePath && isUrl(r.filePath)) {
       this.form.patchValue({ url: r.filePath });
@@ -116,12 +118,13 @@ export class ResourceFormComponent {
 
     const fd = new FormData();
     fd.append('type', type);
-    // prompt, file_path and the numeric fields are all optional/nullable; empty
-    // values are sent as blank strings so the server stores NULL.
+    // prompt, file_path, timeIni and the numeric fields are all optional/nullable;
+    // empty values are sent as blank strings so the server stores NULL.
     fd.append('prompt', (this.form.value.prompt || '').trim());
     if (this.fileType) {
       fd.append('url', (this.form.value.url || '').trim());
     }
+    fd.append('timeIni', (this.form.value.timeIni || '').trim());
     this.appendValue(fd, 'sizeX', this.form.value.sizeX);
     this.appendValue(fd, 'sizeY', this.form.value.sizeY);
     this.appendValue(fd, 'positionX', this.form.value.positionX);

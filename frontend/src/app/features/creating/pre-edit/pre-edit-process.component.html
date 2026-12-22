@@ -85,6 +85,7 @@
         <div class="generated-resources" *ngIf="t.resources?.length">
           <div class="generated-resource" *ngFor="let r of t.resources">
             <span class="chip chip-type">{{ r.type }}</span>
+            <span class="chip chip-time" *ngIf="r.timeIni">{{ r.timeIni }}</span>
             <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
           </div>
         </div>

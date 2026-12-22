@@ -86,6 +86,7 @@
               <span [class.unset]="r.positionX == null">Position X: {{ optionalLabel(r.positionX) }}</span>
               <span [class.unset]="r.positionY == null">Position Y: {{ optionalLabel(r.positionY) }}</span>
               <span [class.unset]="r.sortOrder == null">Sort order: {{ optionalLabel(r.sortOrder) }}</span>
+              <span [class.unset]="r.timeIni == null">Time Ini: {{ optionalLabel(r.timeIni) }}</span>
             </p>
             <p class="meta file-path" *ngIf="r.filePath && !isUrl(r.filePath)" [title]="r.filePath">{{ fileName(r) }}</p>
             <div class="resource-effects">

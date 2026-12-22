@@ -14,6 +14,7 @@ _UPDATABLE_COLUMNS = [
     "position_x",
     "position_y",
     "sort_order",
+    "time_ini",
 ]
 
 
@@ -28,13 +29,14 @@ def create(
     position_x: float | None,
     position_y: float | None,
     sort_order: int | None,
+    time_ini: str | None,
     now: str,
 ) -> int:
     cur = conn.execute(
         "INSERT INTO tblTemplateResource "
-        "(template_id, type, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (template_id, type_, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, now, now),
+        "(template_id, type, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, time_ini, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (template_id, type_, prompt, file_path, size_x, size_y, position_x, position_y, sort_order, time_ini, now, now),
     )
     return cur.lastrowid
 

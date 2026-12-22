@@ -59,6 +59,12 @@
       <mat-hint>Optional — resources without a sort order are listed last.</mat-hint>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Time Ini</mat-label>
+      <input matInput formControlName="timeIni" placeholder="MM:SS (e.g. 01:35)" />
+      <mat-hint>Optional — timestamp where the resource starts appearing in the video.</mat-hint>
+    </mat-form-field>
+
     <mat-progress-bar *ngIf="loading && selectedFile" mode="determinate" [value]="progress"></mat-progress-bar>
 
     <div class="error-text" *ngIf="serverError">{{ serverError }}</div>

@@ -290,6 +290,7 @@ Stores resources attached to a template.
 | position_x  | REAL    | NULL; X position (pixels or 0..1 relative)                     |
 | position_y  | REAL    | NULL; Y position (pixels or 0..1 relative)                     |
 | sort_order  | INTEGER | NULL; display ordering; NULL = not set                         |
+| time_ini    | TEXT    | NULL; timestamp where the resource starts appearing (MM:SS)     |
 | created_at  | TEXT    | NOT NULL                                                       |
 | updated_at  | TEXT    | NOT NULL                                                       |
 
@@ -881,7 +882,9 @@ Business rules:
   field in `PUT /api/templates/{templateId}` leaves it unchanged.
 - A template resource has a type from the allowed list. Every other resource
   field (`prompt`, `filePath`, `sizeX`, `sizeY`, `positionX`, `positionY`,
-  `sortOrder`) is optional and stored as `NULL` when not set.
+  `sortOrder`, `timeIni`) is optional and stored as `NULL` when not set.
+  - `timeIni` is the timestamp where the resource starts appearing in the video,
+    normalized to `MM:SS` (e.g. `"01:35"`; `HH:MM:SS` once the value has hours).
   - `IMAGE`: file/URL is optional; when set, at most one of file or URL.
   - `VIDEO`: file/URL is optional; when set, at most one of file or URL.
   - `AUDIO`: file/URL is optional; when set, at most one of file or URL.
@@ -918,7 +921,7 @@ Files and responsibilities:
   - `TemplateUpdate` (all optional, nullable; omitted fields stay unchanged)
   - `TemplateRead` (template + nested `resources` and `effects` arrays; exposes `keepAudio`, `cutVideo` and computed `keepVideo`)
 - `app/models/resource.py`:
-  - `ResourceCreate { type, prompt?, url?, sizeX?, sizeY?, positionX?, positionY?, sortOrder? }` (all nullable; file uploaded separately as multipart)
+  - `ResourceCreate { type, prompt?, url?, sizeX?, sizeY?, positionX?, positionY?, sortOrder?, timeIni? }` (all nullable; file uploaded separately as multipart)
   - `ResourceUpdate`
   - `ResourceRead`
 - `app/dal/template_dal.py` — template CRUD with nested resource/effect loading.
@@ -939,8 +942,9 @@ Files and responsibilities:
   - `GET /api/templates/{templateId}/resources` → list resources.
   - `POST /api/templates/{templateId}/resources` (multipart/form-data) →
     create resource. Fields: `type`, `prompt`, `url`, `sizeX`, `sizeY`,
-    `positionX`, `positionY`, `sortOrder`, optional `file`. Validation depends on
-    type (see business rules). Saves uploaded file and stores path in `file_path`.
+    `positionX`, `positionY`, `sortOrder`, `timeIni`, optional `file`. Validation
+    depends on type (see business rules). Saves uploaded file and stores path in
+    `file_path`.
   - `PUT /api/resources/{resourceId}` → update resource (can replace file).
   - `DELETE /api/resources/{resourceId}` → delete resource and its effects.
   - `GET /api/resources/{resourceId}` → resource detail.
@@ -958,6 +962,8 @@ Validation rules:
 - Numeric resource fields (`sizeX`, `sizeY`, `positionX`, `positionY`,
   `sortOrder`) are optional; blank form values are stored as `NULL`;
   `sortOrder` must be >= 0 when provided.
+- `timeIni` is optional free text; blank values are stored as `NULL` and
+  timestamps are normalized to `MM:SS` (`HH:MM:SS` with hours).
 - Uploaded file extension must match the declared type.
 
 Error handling:
@@ -999,6 +1005,7 @@ Files and responsibilities:
       SerpAPI search during the editing process".
     - Size X / Size Y / Position X / Position Y / Sort Order numeric inputs
       (all optional; blank = NULL).
+    - Time Ini text input (`MM:SS`, optional; blank = NULL).
   - Upload progress indicator for file uploads.
 - Routes:
   - `/configuration/templates`
@@ -1873,6 +1880,39 @@ Validation rules (backend, after parsing):
 - `start`/`end` outside the source duration → clamped.
 - `start >= end` → item rejected.
 - Unknown `effectName` or invalid `parameters` → effect ignored for that item.
+
+### Implementation note — Agent template selection (as implemented)
+
+The editing agent (`app/services/pre_edit_service.py`) answers with a JSON array
+of the selected templates, built from the saved `tblAgent.prompt` and the
+`{output_format}` prompt variable:
+
+```json
+[
+  {
+    "templateId": 1,
+    "resources": [
+      {
+        "type": "PROMPT_IMAGE",
+        "action": "text to search/generate (null for IMAGE/VIDEO/AUDIO)",
+        "timeIni": "01:35"
+      }
+    ],
+    "effects": [
+      { "effectName": "EFFECT_CUT_VIDEO", "parameters": ["0", "5"] }
+    ]
+  }
+]
+```
+
+- Every resource object MUST include `timeIni`: the timestamp (`MM:SS`, e.g.
+  `"01:35"`) where the resource starts appearing in the video, taken from the
+  transcription timestamps.
+- The backend normalizes `timeIni` to `MM:SS` (`HH:MM:SS` with hours), stores it
+  on `tblTemplateResource.time_ini` and returns it as `timeIni` in the saved
+  suggestion record and in the resource API.
+- The Generated Templates list in the pre-editing screen shows each resource's
+  `timeIni` next to its type.
 
 ### Database
 

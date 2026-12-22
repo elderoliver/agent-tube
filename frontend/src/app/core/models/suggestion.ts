@@ -4,6 +4,8 @@ export interface GeneratedTemplateResource {
   type: string;
   /** The agent text; stored on `tblTemplateResource.prompt` (null for file resources). */
   action?: string | null;
+  /** Video timestamp where the resource starts appearing (`MM:SS`, e.g. `"01:35"`). */
+  timeIni?: string | null;
 }
 
 /** An effect filled in by the agent for a generated template. */
