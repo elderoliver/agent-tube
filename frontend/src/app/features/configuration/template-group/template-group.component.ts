@@ -64,7 +64,8 @@ export class TemplateGroupComponent implements OnInit {
 
   openCreate(): void {
     const ref = this.dialog.open(GroupFormComponent, {
-      width: '480px',
+      width: '520px',
+      maxWidth: '92vw',
       data: { group: null },
     });
     ref.afterClosed().subscribe((result) => {
@@ -76,7 +77,8 @@ export class TemplateGroupComponent implements OnInit {
 
   openEdit(group: TemplateGroup): void {
     const ref = this.dialog.open(GroupFormComponent, {
-      width: '480px',
+      width: '520px',
+      maxWidth: '92vw',
       data: { group },
     });
     ref.afterClosed().subscribe((result) => {
@@ -111,5 +113,11 @@ export class TemplateGroupComponent implements OnInit {
 
   openItems(group: TemplateGroup): void {
     this.router.navigate(['/configuration/groups', group.id, 'items']);
+  }
+
+  /** Human-friendly template counter shown on the group card. */
+  templateCountLabel(group: TemplateGroup): string {
+    const count = group.templateCount ?? 0;
+    return count === 1 ? '1 template' : `${count} templates`;
   }
 }
