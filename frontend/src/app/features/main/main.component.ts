@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +10,7 @@ import { ThemeToggleComponent } from '../../core/components/theme-toggle/theme-t
   selector: 'main-component',
   imports: [
     RouterLink,
+    RouterLinkActive,
     MatButtonModule,
     MatMenuModule,
     MatIconModule,

@@ -266,8 +266,11 @@
     --mat-menu-divider-color: var(--app-border);
     --mat-menu-item-label-text-color: var(--app-text);
     --mat-menu-item-icon-color: var(--app-text-secondary);
-    --mat-menu-item-hover-state-layer-color: var(--app-text);
-    --mat-menu-item-focus-state-layer-color: var(--app-text);
+    // Material paints these state layers straight onto `background-color`, so
+    // they must be translucent: a solid colour would equal the label colour and
+    // make the hovered / focused item unreadable.
+    --mat-menu-item-hover-state-layer-color: var(--app-state-hover);
+    --mat-menu-item-focus-state-layer-color: var(--app-state-focus);
 
     // =======================================================================
     // Snack bar
@@ -606,6 +609,19 @@
     border-radius: var(--app-radius-md);
     box-shadow: var(--app-shadow-sm);
     padding: 6px 10px;
+  }
+
+  // Menu entries that point at the active route (`.config-menu-item-active`,
+  // set by `routerLinkActive` in the main component) mark the current page with
+  // the brand colour instead of blending into the panel.
+  html[data-theme] .mat-mdc-menu-item.config-menu-item-active {
+    --mat-menu-item-label-text-color: var(--app-primary);
+    --mat-menu-item-icon-color: var(--app-primary);
+    background-color: var(--app-primary-soft);
+  }
+
+  html[data-theme] .mat-mdc-menu-item.config-menu-item-active:not([disabled]):hover {
+    background-color: var(--app-primary-soft-strong);
   }
 
   // Chips rendered inside cards sit on a raised surface; keep them readable.

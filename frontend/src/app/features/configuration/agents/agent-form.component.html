@@ -1,78 +1,172 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Edit Agent' : 'Add Agent' }}</h2>
+<div class="dialog-header">
+  <span class="dialog-icon" [class.dialog-icon-edit]="isEdit" aria-hidden="true">
+    <mat-icon>{{ isEdit ? 'edit' : 'smart_toy' }}</mat-icon>
+  </span>
+  <div class="dialog-heading">
+    <h2 mat-dialog-title class="dialog-title">{{ isEdit ? 'Edit Agent' : 'Add Agent' }}</h2>
+    <p class="dialog-subtitle">
+      {{
+        isEdit
+          ? 'Update the connection and system prompt of this agent.'
+          : 'Connect an AI provider and define how the agent analyzes your videos.'
+      }}
+    </p>
+  </div>
+  <button
+    mat-icon-button
+    type="button"
+    class="dialog-close"
+    aria-label="Close dialog"
+    (click)="close()"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
 
-<mat-dialog-content>
+<mat-dialog-content class="agent-dialog-content">
   <div *ngIf="loadingProviders" class="loading-row">
     <mat-spinner diameter="20"></mat-spinner>
     <span>Loading providers…</span>
   </div>
 
-  <form *ngIf="!loadingProviders" [formGroup]="form" (ngSubmit)="save()">
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Name</mat-label>
-      <input matInput formControlName="name" placeholder="e.g. Default Editor" />
-      <mat-error *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">
-        Name is required.
-      </mat-error>
-      <mat-error *ngIf="form.get('name')?.hasError('maxlength')">
-        Max 100 characters.
-      </mat-error>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Provider</mat-label>
-      <mat-select formControlName="apiVendor" (selectionChange)="onVendorChange()">
-        <mat-option *ngFor="let p of providers" [value]="p.value">{{ p.label }}</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Model</mat-label>
-      <mat-select formControlName="model" (selectionChange)="onModelChange($event.value)">
-        <mat-option *ngFor="let m of modelsFor(form.value.apiVendor)" [value]="m">{{ m }}</mat-option>
-        <mat-option [value]="customModelSentinel">Custom model…</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width" *ngIf="useCustomModel">
-      <mat-label>Custom model name</mat-label>
-      <input matInput formControlName="customModel" placeholder="e.g. gpt-4o-2024-11-20" />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>System prompt</mat-label>
-      <textarea
-        matInput
-        formControlName="prompt"
-        rows="12"
-        placeholder="System prompt (all required variables must be present)"
-      ></textarea>
-      <mat-error *ngIf="form.get('prompt')?.hasError('maxlength')">
-        Max 10000 characters.
-      </mat-error>
-    </mat-form-field>
-
-    <div class="prompt-hint">
-      <span class="prompt-hint-label">Required variables:</span>
-      <code *ngFor="let variable of requiredVariables">{{ formatVariable(variable) }}</code>
-      <button
-        mat-button
-        type="button"
-        class="template-button"
-        *ngIf="standardPrompt && form.value.prompt !== standardPrompt"
-        (click)="useStandardPrompt()"
-      >
-        Use standard template
-      </button>
+  <form *ngIf="!loadingProviders" [formGroup]="form" (ngSubmit)="save()" class="form-body">
+    <div class="dialog-intro">
+      <mat-icon aria-hidden="true">lightbulb</mat-icon>
+      <span>
+        An agent combines a provider, a model and a system prompt. The prompt is filled with video
+        details at analysis time, so every required variable must stay in it.
+      </span>
     </div>
-    <div class="error-text" *ngIf="promptError">{{ promptError }}</div>
 
-    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+    <section class="form-section">
+      <h3 class="section-title">
+        <mat-icon aria-hidden="true">badge</mat-icon>
+        Basics
+      </h3>
+
+      <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+        <mat-label>Name</mat-label>
+        <mat-icon matPrefix aria-hidden="true">badge</mat-icon>
+        <input matInput formControlName="name" placeholder="e.g. Default Editor" />
+        <mat-hint>A friendly name to recognize this agent.</mat-hint>
+        <mat-error *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">
+          Name is required.
+        </mat-error>
+        <mat-error *ngIf="form.get('name')?.hasError('maxlength')">
+          Max 100 characters.
+        </mat-error>
+      </mat-form-field>
+    </section>
+
+    <section class="form-section">
+      <h3 class="section-title">
+        <mat-icon aria-hidden="true">hub</mat-icon>
+        Provider &amp; model
+      </h3>
+
+      <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+        <mat-label>Provider</mat-label>
+        <mat-icon matPrefix aria-hidden="true">cloud</mat-icon>
+        <mat-select formControlName="apiVendor" (selectionChange)="onVendorChange()">
+          <mat-option *ngFor="let p of providers" [value]="p.value">{{ p.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+        <mat-label>Model</mat-label>
+        <mat-icon matPrefix aria-hidden="true">memory</mat-icon>
+        <mat-select formControlName="model" (selectionChange)="onModelChange($event.value)">
+          <mat-option *ngFor="let m of modelsFor(form.value.apiVendor)" [value]="m">
+            {{ m }}
+          </mat-option>
+          <mat-option [value]="customModelSentinel">Custom model…</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field
+        appearance="outline"
+        class="full-width"
+        subscriptSizing="dynamic"
+        *ngIf="useCustomModel"
+      >
+        <mat-label>Custom model name</mat-label>
+        <mat-icon matPrefix aria-hidden="true">tune</mat-icon>
+        <input matInput formControlName="customModel" placeholder="e.g. gpt-4o-2024-11-20" />
+        <mat-hint>Use the exact model identifier supported by your provider.</mat-hint>
+      </mat-form-field>
+    </section>
+
+    <section class="form-section">
+      <h3 class="section-title">
+        <mat-icon aria-hidden="true">edit_note</mat-icon>
+        System prompt
+      </h3>
+
+      <mat-form-field appearance="outline" class="full-width prompt-field" subscriptSizing="dynamic">
+        <mat-label>System prompt</mat-label>
+        <textarea
+          matInput
+          formControlName="prompt"
+          rows="8"
+          placeholder="System prompt (all required variables must be present)"
+        ></textarea>
+        <mat-error *ngIf="form.get('prompt')?.hasError('maxlength')">
+          Max 10000 characters.
+        </mat-error>
+      </mat-form-field>
+
+      <div class="prompt-panel">
+        <div class="prompt-panel-header">
+          <mat-icon aria-hidden="true">data_object</mat-icon>
+          <span>Required variables</span>
+          <button
+            mat-button
+            color="primary"
+            type="button"
+            class="template-button"
+            *ngIf="standardPrompt && form.value.prompt !== standardPrompt"
+            (click)="useStandardPrompt()"
+          >
+            <mat-icon>auto_fix_high</mat-icon>
+            Use standard template
+          </button>
+        </div>
+        <div class="variable-list">
+          <code
+            *ngFor="let variable of requiredVariables"
+            [class.missing]="missingPromptVariables.includes(formatVariable(variable))"
+            >{{ formatVariable(variable) }}</code
+          >
+        </div>
+      </div>
+
+      <div class="error-text" *ngIf="promptError">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ promptError }}</span>
+      </div>
+    </section>
+
+    <div class="error-text" *ngIf="serverError">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ serverError }}</span>
+    </div>
   </form>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
-  <button mat-button (click)="close()">Cancel</button>
-  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading || loadingProviders">
-    Save
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button type="button" (click)="close()">
+    <mat-icon>close</mat-icon>
+    Cancel
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    type="button"
+    (click)="save()"
+    [disabled]="loading || loadingProviders"
+  >
+    <mat-spinner *ngIf="loading" diameter="18" class="button-spinner"></mat-spinner>
+    <mat-icon *ngIf="!loading">{{ isEdit ? 'save' : 'check' }}</mat-icon>
+    {{ isEdit ? 'Save Changes' : 'Create Agent' }}
   </button>
 </mat-dialog-actions>

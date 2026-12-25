@@ -87,6 +87,18 @@ export class AgentsComponent implements OnInit {
     return providerLabel(vendor);
   }
 
+  /** Decorative avatar icon matching the agent provider. */
+  providerIcon(vendor: string): string {
+    switch (vendor) {
+      case 'openai':
+        return 'auto_awesome';
+      case 'deepseek':
+        return 'travel_explore';
+      default:
+        return 'smart_toy';
+    }
+  }
+
   /** Returns the required prompt placeholders missing from ``prompt``. */
   missingPromptVariables(prompt: string): string[] {
     const text = prompt || '';
@@ -105,7 +117,8 @@ export class AgentsComponent implements OnInit {
 
   openCreate(): void {
     const ref = this.dialog.open(AgentFormComponent, {
-      width: '480px',
+      width: '560px',
+      maxWidth: '92vw',
       data: this.formData(null),
     });
     ref.afterClosed().subscribe((result) => {
@@ -117,7 +130,8 @@ export class AgentsComponent implements OnInit {
 
   openEdit(agent: Agent): void {
     const ref = this.dialog.open(AgentFormComponent, {
-      width: '480px',
+      width: '560px',
+      maxWidth: '92vw',
       data: this.formData(agent),
     });
     ref.afterClosed().subscribe((result) => {

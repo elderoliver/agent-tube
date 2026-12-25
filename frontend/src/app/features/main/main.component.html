@@ -13,10 +13,38 @@
         Configuration
       </button>
       <mat-menu #configMenu="matMenu">
-        <button mat-menu-item routerLink="/configuration/agents">Agents</button>
-        <button mat-menu-item routerLink="/configuration/groups">Template Groups</button>
-        <button mat-menu-item routerLink="/configuration/templates">Templates</button>
-        <button mat-menu-item routerLink="/configuration/effects">Effects</button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/agents"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>smart_toy</mat-icon>
+          Agents
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/groups"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>folder</mat-icon>
+          Template Groups
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/templates"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>description</mat-icon>
+          Templates
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/effects"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>auto_awesome</mat-icon>
+          Effects
+        </button>
       </mat-menu>
       <theme-toggle></theme-toggle>
       <button mat-raised-button color="primary" routerLink="/project/new">
