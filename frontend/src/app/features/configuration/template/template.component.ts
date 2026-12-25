@@ -84,9 +84,36 @@ export class TemplateComponent implements OnInit {
     return templateKeepsAudio(template);
   }
 
+  /** Human-readable size summary, e.g. `1920 × 1080` or `Not set`. */
+  sizeLabel(template: Template): string {
+    if (template.sizeX == null && template.sizeY == null) {
+      return 'Not set';
+    }
+    return `${optionalLabel(template.sizeX)} × ${optionalLabel(template.sizeY)}`;
+  }
+
+  /** Decorative icon reflecting the "keep audio" flag (help icon when not set). */
+  audioIcon(template: Template): string {
+    const value = this.keepsAudio(template);
+    if (value === null) {
+      return 'help_outline';
+    }
+    return value ? 'volume_up' : 'volume_off';
+  }
+
+  /** Decorative icon reflecting the "cut video" flag (help icon when not set). */
+  videoIcon(template: Template): string {
+    const value = this.cutsVideo(template);
+    if (value === null) {
+      return 'help_outline';
+    }
+    return value ? 'content_cut' : 'movie';
+  }
+
   openCreate(): void {
     const ref = this.dialog.open(TemplateFormComponent, {
-      width: '520px',
+      width: '560px',
+      maxWidth: '92vw',
       data: { template: null },
     });
     ref.afterClosed().subscribe((result) => {
@@ -98,7 +125,8 @@ export class TemplateComponent implements OnInit {
 
   openEdit(template: Template): void {
     const ref = this.dialog.open(TemplateFormComponent, {
-      width: '520px',
+      width: '560px',
+      maxWidth: '92vw',
       data: { template },
     });
     ref.afterClosed().subscribe((result) => {

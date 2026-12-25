@@ -1,56 +1,140 @@
 <div class="templates-shell">
   <header class="templates-header">
-    <div>
-      <h1>Templates</h1>
-      <p class="subtitle">Define templates used by the AI agent.</p>
+    <div class="header-title">
+      <span class="page-icon" aria-hidden="true"><mat-icon>dashboard_customize</mat-icon></span>
+      <div>
+        <h1>Templates</h1>
+        <p class="subtitle">Define templates used by the AI agent.</p>
+      </div>
     </div>
     <div class="header-actions">
       <theme-toggle></theme-toggle>
-      <button mat-button routerLink="/">Back to Home</button>
+      <button mat-button routerLink="/">
+        <mat-icon>arrow_back</mat-icon>
+        Back to Home
+      </button>
       <button mat-raised-button color="primary" (click)="openCreate()">
-        <mat-icon>add</mat-icon> Add Template
+        <mat-icon>add</mat-icon>
+        Add Template
       </button>
     </div>
   </header>
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
 
-  <div *ngIf="error && !loading" class="state-message">
+  <div *ngIf="error && !loading" class="state-message state-error">
+    <mat-icon class="state-icon" aria-hidden="true">error_outline</mat-icon>
     <p>Could not load templates: {{ error }}</p>
-    <button mat-button color="primary" (click)="load()">Retry</button>
+    <button mat-stroked-button color="primary" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
   </div>
 
-  <div *ngIf="!loading && !error && templates.length === 0" class="state-message">
-    <p>No templates yet. Add a template to get started.</p>
+  <div *ngIf="!loading && !error && templates.length === 0" class="state-message state-empty">
+    <span class="empty-icon" aria-hidden="true"><mat-icon>dashboard_customize</mat-icon></span>
+    <h2>No templates yet</h2>
+    <p>
+      Templates describe how the agent edits your videos — duration, prompt, layout, audio and
+      video options. Create your first template to get started.
+    </p>
+    <button mat-raised-button color="primary" (click)="openCreate()">
+      <mat-icon>add</mat-icon>
+      Add your first template
+    </button>
   </div>
 
   <div *ngIf="!loading && !error && templates.length > 0" class="template-list">
     <mat-card *ngFor="let t of templates" class="template-card" (click)="openDetail(t)">
       <mat-card-header>
+        <mat-icon mat-card-avatar class="template-avatar" aria-hidden="true">
+          dashboard_customize
+        </mat-icon>
         <mat-card-title>{{ t.name }}</mat-card-title>
         <mat-card-subtitle>
-          Duration {{ durationLabel(t) }} · Transparency {{ t.transparency }}%
+          <mat-chip-set>
+            <mat-chip>
+              <mat-icon matChipAvatar aria-hidden="true">perm_media</mat-icon>
+              {{ t.resourceCount ?? 0 }} resources
+            </mat-chip>
+            <mat-chip>
+              <mat-icon matChipAvatar aria-hidden="true">auto_awesome</mat-icon>
+              {{ t.effectCount ?? 0 }} effects
+            </mat-chip>
+          </mat-chip-set>
         </mat-card-subtitle>
+        <span class="open-hint" aria-hidden="true"><mat-icon>chevron_right</mat-icon></span>
       </mat-card-header>
+
       <mat-card-content>
-        <p *ngIf="t.prompt" class="prompt-text">{{ t.prompt }}</p>
-        <p class="meta">
-          <span [class.unset]="t.sizeX == null">Size X: {{ optionalLabel(t.sizeX) }}</span>
-          <span [class.unset]="t.sizeY == null">Size Y: {{ optionalLabel(t.sizeY) }}</span>
-          <span [class.unset]="keepsAudio(t) === null">Keep audio: {{ flagLabel(keepsAudio(t)) }}</span>
-          <span [class.unset]="cutsVideo(t) === null">Cut video: {{ flagLabel(cutsVideo(t)) }}</span>
-        </p>
-        <mat-chip-set>
-          <mat-chip>{{ t.resourceCount ?? 0 }} resources</mat-chip>
-          <mat-chip>{{ t.effectCount ?? 0 }} effects</mat-chip>
-        </mat-chip-set>
+        <div class="prompt-section">
+          <span class="prompt-label">
+            <mat-icon aria-hidden="true">edit_note</mat-icon>
+            Prompt
+          </span>
+          <p class="prompt-preview" [class.prompt-empty]="!t.prompt">
+            {{ t.prompt || 'No prompt configured — the agent decides.' }}
+          </p>
+        </div>
+
+        <div class="fact-grid">
+          <div class="fact">
+            <mat-icon aria-hidden="true">timer</mat-icon>
+            <div class="fact-text">
+              <span class="fact-label">Duration</span>
+              <span class="fact-value" [class.unset]="t.duration == null">{{ durationLabel(t) }}</span>
+            </div>
+          </div>
+          <div class="fact">
+            <mat-icon aria-hidden="true">opacity</mat-icon>
+            <div class="fact-text">
+              <span class="fact-label">Transparency</span>
+              <span class="fact-value">{{ t.transparency }}%</span>
+            </div>
+          </div>
+          <div class="fact">
+            <mat-icon aria-hidden="true">aspect_ratio</mat-icon>
+            <div class="fact-text">
+              <span class="fact-label">Size</span>
+              <span class="fact-value" [class.unset]="t.sizeX == null && t.sizeY == null">
+                {{ sizeLabel(t) }}
+              </span>
+            </div>
+          </div>
+          <div class="fact">
+            <mat-icon aria-hidden="true">{{ audioIcon(t) }}</mat-icon>
+            <div class="fact-text">
+              <span class="fact-label">Keep audio</span>
+              <span class="fact-value" [class.unset]="keepsAudio(t) === null">
+                {{ flagLabel(keepsAudio(t)) }}
+              </span>
+            </div>
+          </div>
+          <div class="fact">
+            <mat-icon aria-hidden="true">{{ videoIcon(t) }}</mat-icon>
+            <div class="fact-text">
+              <span class="fact-label">Cut video</span>
+              <span class="fact-value" [class.unset]="cutsVideo(t) === null">
+                {{ flagLabel(cutsVideo(t)) }}
+              </span>
+            </div>
+          </div>
+        </div>
       </mat-card-content>
-      <mat-card-actions align="end">
+
+      <mat-card-actions align="end" class="card-actions">
         <button mat-button color="primary" (click)="$event.stopPropagation(); addToGroup(t)">
+          <mat-icon>playlist_add</mat-icon>
           Add to Group
         </button>
-        <button mat-button (click)="$event.stopPropagation(); openEdit(t)">Edit</button>
-        <button mat-button color="warn" (click)="$event.stopPropagation(); delete(t)">Delete</button>
+        <button mat-button (click)="$event.stopPropagation(); openEdit(t)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+        <button mat-button color="warn" (click)="$event.stopPropagation(); delete(t)">
+          <mat-icon>delete_outline</mat-icon>
+          Delete
+        </button>
       </mat-card-actions>
     </mat-card>
   </div>
