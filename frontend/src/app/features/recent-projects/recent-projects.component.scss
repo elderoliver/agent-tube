@@ -55,6 +55,43 @@
   text-transform: uppercase;
 }
 
+// Footer row: status pill on the left, DONE badge on the right.
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+// Completed projects (step 3 / status DONE) get a purple accent and a badge.
+.project-card-done {
+  border-color: var(--app-accent-purple-border);
+}
+
+.project-card-done:hover {
+  border-color: var(--app-accent-purple);
+}
+
+.done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--app-accent-purple-soft);
+  border: 1px solid var(--app-accent-purple-border);
+  border-radius: var(--app-radius-pill);
+  color: var(--app-accent-purple);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 10px 4px 7px;
+}
+
+.done-badge-icon {
+  font-size: 15px;
+  height: 15px;
+  width: 15px;
+}
+
 .empty-state,
 .error-state {
   color: var(--app-text-secondary);

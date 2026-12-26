@@ -48,7 +48,10 @@
         <pre-edit-process-component [project]="project"></pre-edit-process-component>
       </mat-step>
       <mat-step label="Job Done" [completed]="currentStepIndex > 4">
-        <div class="step-placeholder">This step will be implemented in a later stage.</div>
+        <job-done-component
+          [project]="project"
+          (completed)="onProjectCompleted($event)"
+        ></job-done-component>
       </mat-step>
     </mat-stepper>
   </ng-container>

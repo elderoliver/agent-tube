@@ -39,6 +39,78 @@ def assets_dir(project_id: int) -> Path:
     return base
 
 
+def project_dir(project_id: int) -> Path:
+    """Return the project's root folder path (created if missing)."""
+    base = _project_dir(project_id)
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def exports_dir(project_id: int) -> Path:
+    """Return the project's ``exports`` folder path (created if missing).
+
+    The final rendered video (Step 10) is written to this folder.
+    """
+    base = _project_dir(project_id) / "exports"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def temp_dir(project_id: int) -> Path:
+    """Return the project's ``temp`` folder path (created if missing)."""
+    base = _project_dir(project_id) / "temp"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def _folder_size(path: Path) -> int:
+    """Return the total size in bytes of every file inside ``path``."""
+    total = 0
+    for item in path.rglob("*"):
+        if item.is_file():
+            try:
+                total += item.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def cleanup_temp(project_id: int) -> int:
+    """Delete everything inside the project's ``temp`` folder.
+
+    Only the ``temp`` folder is touched: the source video, the generated assets
+    and the rendered exports are never removed. Returns the number of bytes
+    freed. Raises ``OSError`` when a file cannot be removed (the caller turns
+    that into an ``CLEANUP_ERROR`` API error).
+    """
+    folder = _project_dir(project_id) / "temp"
+    if not folder.exists():
+        return 0
+    removed = 0
+    for item in list(folder.iterdir()):
+        if item.is_dir():
+            size = _folder_size(item)
+            shutil.rmtree(item)
+            removed += size
+        else:
+            size = item.stat().st_size
+            item.unlink()
+            removed += size
+    return removed
+
+
+def get_file_info(path: str | Path | None) -> dict:
+    """Return ``{name, size}`` for ``path``; ``size`` is ``None`` if missing."""
+    if not path:
+        return {"name": None, "size": None}
+    candidate = Path(path)
+    name = candidate.name
+    try:
+        return {"name": name, "size": candidate.stat().st_size if candidate.is_file() else None}
+    except OSError:
+        return {"name": name, "size": None}
+
+
 def clear_transcripts(project_id: int) -> None:
     """Delete every saved transcript file for a project.
 

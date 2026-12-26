@@ -1,0 +1,133 @@
+<div class="job-done-panel">
+  <p class="hint">
+    AgentTube renders the project video together with the generated templates, resources and
+    effects, then finalizes
+    <strong>{{ current?.name || 'your project' }}</strong
+    >.
+  </p>
+
+  <div class="progress-card" *ngIf="running">
+    <div class="progress-header">
+      <mat-icon class="progress-icon">movie_filter</mat-icon>
+      <span class="progress-label">{{ statusMessage }}</span>
+      <span class="progress-percent">{{ progress }}%</span>
+    </div>
+    <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
+    <p class="progress-meta">
+      The render runs in the background. Keep this page open to follow the progress and the log
+      below.
+    </p>
+  </div>
+
+  <div class="error-card" *ngIf="error && !running">
+    <p class="error-text">{{ error }}</p>
+    <button mat-stroked-button color="primary" type="button" (click)="start()">
+      Retry the render
+    </button>
+  </div>
+
+  <ng-container *ngIf="finalFile as file">
+    <div class="success-card">
+      <mat-icon class="success-icon">check_circle</mat-icon>
+      <div class="success-body">
+        <h2>Your video is ready</h2>
+        <p>
+          {{ file.name }} · {{ formatDuration(file.duration) }} ·
+          {{ formatResolution(file.width, file.height) }} · {{ formatSize(file.size) }}
+        </p>
+      </div>
+    </div>
+
+    <div class="player-card">
+      <video
+        class="final-video"
+        *ngIf="videoUrl"
+        [src]="videoUrl"
+        [attr.poster]="posterUrl"
+        controls
+        preload="metadata"
+        playsinline
+      ></video>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Duration</span>
+        <span class="meta-value">{{ formatDuration(file.duration) }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Resolution</span>
+        <span class="meta-value">{{ formatResolution(file.width, file.height) }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Frame rate</span>
+        <span class="meta-value">{{ formatFps(file.fps) }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">File size</span>
+        <span class="meta-value">{{ formatSize(file.size) }}</span>
+      </div>
+      <div class="meta-item meta-item-wide">
+        <span class="meta-label">File name</span>
+        <span class="meta-value">{{ file.name }}</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a
+        mat-flat-button
+        color="primary"
+        class="action-link"
+        *ngIf="downloadUrl"
+        [href]="downloadUrl"
+        [attr.download]="file.name"
+      >
+        <mat-icon>download</mat-icon>
+        Download
+      </a>
+      <button
+        mat-stroked-button
+        type="button"
+        color="primary"
+        [disabled]="cleaning"
+        (click)="cleanup()"
+      >
+        <mat-icon>cleaning_services</mat-icon>
+        {{ cleaning ? 'Cleaning...' : 'Clean temporary files' }}
+      </button>
+      <button mat-button type="button" (click)="rerender()" [disabled]="running">
+        <mat-icon>refresh</mat-icon>
+        Render again
+      </button>
+      <a mat-button class="action-link" routerLink="/project/new">
+        <mat-icon>add</mat-icon>
+        Start New Project
+      </a>
+      <a mat-button class="action-link" routerLink="/">Back to Home</a>
+    </div>
+
+    <p class="cleanup-message" *ngIf="cleanupMessage">{{ cleanupMessage }}</p>
+  </ng-container>
+
+  <div class="log-card" *ngIf="entries.length || running">
+    <div class="log-header">
+      <h3>Render log</h3>
+      <span class="log-meta">{{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}</span>
+    </div>
+
+    <div class="log-box" #logBox *ngIf="entries.length; else emptyLog">
+      <div class="log-line" *ngFor="let entry of entries; trackBy: trackEntry">
+        <span class="log-time">{{ entry.time || '--:--:--' }}</span>
+        <span class="log-phase">{{ entry.phase }}</span>
+        <span class="log-status" [ngClass]="logStatusClass(entry)">{{ entry.status }}</span>
+        <span class="log-title">{{ entry.title }}</span>
+        <span class="log-detail" *ngIf="entry.detail">{{ entry.detail }}</span>
+        <span class="log-chip" *ngFor="let chip of entry.chips">{{ chip }}</span>
+      </div>
+    </div>
+
+    <ng-template #emptyLog>
+      <div class="log-empty">Waiting for the first render log entry…</div>
+    </ng-template>
+  </div>
+</div>

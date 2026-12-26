@@ -14,6 +14,7 @@ import {
 } from '../creating/select-template-group/select-template-group.component';
 import { SettingsComponent } from '../creating/select-template-group/settings.component';
 import { PreEditProcessComponent } from '../creating/pre-edit/pre-edit-process.component';
+import { JobDoneComponent } from '../creating/job-done/job-done.component';
 import { AppHeaderComponent } from '../../core/components/app-header/app-header.component';
 
 @Component({
@@ -28,6 +29,7 @@ import { AppHeaderComponent } from '../../core/components/app-header/app-header.
     SelectTemplateGroupComponent,
     SettingsComponent,
     PreEditProcessComponent,
+    JobDoneComponent,
     AppHeaderComponent,
   ],
   templateUrl: './view-work.component.html',
@@ -120,6 +122,12 @@ export class ViewWorkComponent implements OnInit {
   }
 
   onSettingsSaved(project: Project): void {
+    this.project = project;
+    this.selectedStep = this.currentStepIndex;
+  }
+
+  /** The Job Done step finalized the project (`step = 3`, `status = 'DONE'`). */
+  onProjectCompleted(project: Project): void {
     this.project = project;
     this.selectedStep = this.currentStepIndex;
   }

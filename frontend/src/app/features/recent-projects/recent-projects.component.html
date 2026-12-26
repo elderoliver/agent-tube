@@ -14,6 +14,7 @@
     <mat-card
       *ngFor="let project of projects"
       class="project-card"
+      [class.project-card-done]="isDone(project)"
       (click)="open(project)"
     >
       <mat-card-header>
@@ -23,9 +24,15 @@
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
-        <mat-chip-set>
-          <mat-chip>{{ statusLabel(project.status) }}</mat-chip>
-        </mat-chip-set>
+        <div class="card-footer">
+          <mat-chip-set>
+            <mat-chip>{{ statusLabel(project.status) }}</mat-chip>
+          </mat-chip-set>
+          <span class="done-badge" *ngIf="isDone(project)" title="Final video rendered">
+            <mat-icon class="done-badge-icon">check_circle</mat-icon>
+            DONE
+          </span>
+        </div>
       </mat-card-content>
     </mat-card>
   </div>

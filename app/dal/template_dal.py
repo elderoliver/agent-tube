@@ -63,6 +63,14 @@ def list_all(conn: sqlite3.Connection) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def list_by_project(conn: sqlite3.Connection, project_id: int) -> list[dict]:
+    """List the templates generated for ``project_id`` in id order."""
+    rows = conn.execute(
+        "SELECT * FROM tblTemplate WHERE project_id = ? ORDER BY id ASC", (project_id,)
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def update(conn: sqlite3.Connection, template_id: int, fields: dict) -> dict | None:
     if not fields:
         return get_by_id(conn, template_id)

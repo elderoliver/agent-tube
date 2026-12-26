@@ -14,3 +14,12 @@ export interface PreEditJobStatus {
   message: string | null;
   error: string | null;
 }
+
+/** Latest final render (`EDIT_RENDER`) job state returned by `GET /projects/{id}/job-done/status`. */
+export interface RenderJobStatus {
+  jobId: number;
+  status: JobStatus;
+  progress: number;
+  message: string | null;
+  error: string | null;
+}
