@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Project } from '../../core/models/project';
+import { Project, statusLabel } from '../../core/models/project';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { UploadComponent } from '../creating/upload/upload.component';
@@ -95,6 +95,10 @@ export class ViewWorkComponent implements OnInit {
       return 1;
     }
     return 0;
+  }
+
+  statusLabel(status: string): string {
+    return statusLabel(status);
   }
 
   onStepChange(event: { selectedIndex: number }): void {

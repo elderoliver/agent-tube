@@ -13,7 +13,7 @@
   <ng-container *ngIf="project && !loading">
     <header class="project-header">
       <h1>{{ project.name }}</h1>
-      <span class="status-chip">{{ project.status }}</span>
+      <span class="status-chip">{{ statusLabel(project.status) }}</span>
     </header>
 
     <mat-stepper

@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonModule } from '@angular/material/button';
-import { Project, stepLabel } from '../../core/models/project';
+import { Project, statusLabel, stepLabel } from '../../core/models/project';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
 
@@ -54,6 +54,10 @@ export class RecentProjectsComponent implements OnInit {
 
   stepLabel(step: number): string {
     return stepLabel(step);
+  }
+
+  statusLabel(status: string): string {
+    return statusLabel(status);
   }
 
   open(project: Project): void {
