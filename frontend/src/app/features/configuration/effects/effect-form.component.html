@@ -1,11 +1,35 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Edit Effect' : 'Add Effect' }}</h2>
+<div class="dialog-header">
+  <span class="dialog-icon" [class.dialog-icon-edit]="isEdit" aria-hidden="true">
+    <mat-icon>{{ isEdit ? 'edit' : 'auto_awesome' }}</mat-icon>
+  </span>
+  <div class="dialog-heading">
+    <h2 mat-dialog-title class="dialog-title">{{ isEdit ? 'Edit Effect' : 'Add Effect' }}</h2>
+    <p class="dialog-subtitle">
+      {{
+        isEdit
+          ? 'Adjust the applied effect or fine-tune its parameters.'
+          : 'Pick an effect and fine-tune its parameters.'
+      }}
+    </p>
+  </div>
+  <button
+    mat-icon-button
+    type="button"
+    class="dialog-close"
+    aria-label="Close dialog"
+    (click)="close()"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
 
-<mat-dialog-content>
-  <mat-spinner *ngIf="loading" diameter="28"></mat-spinner>
+<mat-dialog-content class="effect-dialog-content">
+  <mat-spinner *ngIf="loading" diameter="28" class="center-spinner"></mat-spinner>
 
-  <form *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()">
-    <mat-form-field appearance="outline" class="full-width">
+  <form *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()" class="form-body">
+    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
       <mat-label>Effect</mat-label>
+      <mat-icon matPrefix aria-hidden="true">auto_awesome</mat-icon>
       <mat-select formControlName="effectName" (selectionChange)="onEffectChange($event.value)">
         <mat-optgroup *ngFor="let group of categories" [label]="group.label">
           <mat-option *ngFor="let effect of group.effects" [value]="effect.name">
@@ -13,34 +37,104 @@
           </mat-option>
         </mat-optgroup>
       </mat-select>
+      <mat-hint>Choose from {{ catalog.length }} effects grouped by category.</mat-hint>
     </mat-form-field>
 
-    <p *ngIf="selectedEffect" class="effect-description">{{ selectedEffect.description }}</p>
+    <div *ngIf="selectedEffect" class="effect-info">
+      <span class="effect-info-icon" aria-hidden="true">
+        <mat-icon>{{ effectIcon(selectedEffect.name, selectedEffect.category) }}</mat-icon>
+      </span>
+      <div class="effect-info-text">
+        <p class="effect-info-title">{{ selectedEffect.label }}</p>
+        <p class="effect-description">{{ selectedEffect.description }}</p>
+        <mat-chip-set class="effect-info-chips">
+          <mat-chip>
+            <mat-icon matChipAvatar aria-hidden="true">{{ targetIcon(selectedEffect.target) }}</mat-icon>
+            {{ targetLabel(selectedEffect.target) }}
+          </mat-chip>
+          <mat-chip>
+            <mat-icon matChipAvatar aria-hidden="true">{{ categoryIcon(selectedEffect.category) }}</mat-icon>
+            {{ categoryLabel(selectedEffect.category) }}
+          </mat-chip>
+        </mat-chip-set>
+      </div>
+    </div>
 
-    <ng-container *ngFor="let param of parameterDefs">
-      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'number'">
-        <mat-label>{{ param.label }}</mat-label>
-        <input matInput type="number" [formControlName]="param.key" [min]="param.min ?? null" [max]="param.max ?? null" />
-      </mat-form-field>
+    <section class="param-section" *ngIf="parameterDefs.length > 0">
+      <h3 class="section-title">
+        <mat-icon aria-hidden="true">tune</mat-icon>
+        Parameters
+      </h3>
 
-      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'select'">
-        <mat-label>{{ param.label }}</mat-label>
-        <mat-select [formControlName]="param.key">
-          <mat-option *ngFor="let option of param.options" [value]="option">{{ option }}</mat-option>
-        </mat-select>
-      </mat-form-field>
+      <ng-container *ngFor="let param of parameterDefs">
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+          subscriptSizing="dynamic"
+          *ngIf="param.type === 'number'"
+        >
+          <mat-label>{{ param.label }}</mat-label>
+          <input
+            matInput
+            type="number"
+            [formControlName]="param.key"
+            [min]="param.min ?? null"
+            [max]="param.max ?? null"
+          />
+          <mat-hint>{{ paramHint(param) }}</mat-hint>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full-width" *ngIf="param.type === 'text'">
-        <mat-label>{{ param.label }}</mat-label>
-        <input matInput [formControlName]="param.key" />
-      </mat-form-field>
-    </ng-container>
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+          subscriptSizing="dynamic"
+          *ngIf="param.type === 'select'"
+        >
+          <mat-label>{{ param.label }}</mat-label>
+          <mat-select [formControlName]="param.key">
+            <mat-option *ngFor="let option of param.options" [value]="option">{{ option }}</mat-option>
+          </mat-select>
+          <mat-hint>{{ paramHint(param) }}</mat-hint>
+        </mat-form-field>
 
-    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+        <mat-form-field
+          appearance="outline"
+          class="full-width"
+          subscriptSizing="dynamic"
+          *ngIf="param.type === 'text'"
+        >
+          <mat-label>{{ param.label }}</mat-label>
+          <input matInput [formControlName]="param.key" />
+          <mat-hint>{{ paramHint(param) }}</mat-hint>
+        </mat-form-field>
+      </ng-container>
+    </section>
+
+    <div *ngIf="selectedEffect && parameterDefs.length === 0" class="no-params">
+      <mat-icon aria-hidden="true">check_circle</mat-icon>
+      <span>This effect has no parameters — it applies as-is.</span>
+    </div>
+
+    <div class="error-text" *ngIf="serverError">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ serverError }}</span>
+    </div>
   </form>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
-  <button mat-button (click)="close()">Cancel</button>
-  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading || saving">Save</button>
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button type="button" (click)="close()">
+    <mat-icon aria-hidden="true">close</mat-icon>
+    Cancel
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    type="button"
+    (click)="save()"
+    [disabled]="loading || saving"
+  >
+    <mat-icon *ngIf="!saving" aria-hidden="true">{{ isEdit ? 'save' : 'check' }}</mat-icon>
+    {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add effect' }}
+  </button>
 </mat-dialog-actions>

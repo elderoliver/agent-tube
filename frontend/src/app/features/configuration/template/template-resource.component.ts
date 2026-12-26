@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import {
   OptionalFlag,
@@ -17,7 +18,13 @@ import {
   templateKeepsAudio,
 } from '../../../core/models/template';
 import { TemplateResource, isUrl } from '../../../core/models/resource';
-import { AppliedEffect, EffectDefinition, effectLabel } from '../../../core/models/effect';
+import {
+  AppliedEffect,
+  EffectDefinition,
+  effectIcon as resolveEffectIcon,
+  effectLabel,
+  effectSummary as buildEffectSummary,
+} from '../../../core/models/effect';
 import { TemplateService } from '../../../core/services/template.service';
 import { ResourceService } from '../../../core/services/resource.service';
 import { EffectsService } from '../../../core/services/effects.service';
@@ -37,6 +44,7 @@ import { EffectFormComponent } from '../effects/effect-form.component';
     MatChipsModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     MatDialogModule,
     ThemeToggleComponent,
   ],
@@ -203,6 +211,21 @@ export class TemplateResourceComponent implements OnInit {
     return effectLabel(effect, this.catalog);
   }
 
+  /** Icon for an applied effect, resolved from the catalog definition when known. */
+  effectIcon(effect: AppliedEffect): string {
+    const def = this.catalog.find((e) => e.name === effect.effectName);
+    return resolveEffectIcon(effect.effectName, def?.category);
+  }
+
+  /** "Label: value" summary of the applied parameters, or '' when unknown. */
+  effectSummary(effect: AppliedEffect): string {
+    return buildEffectSummary(effect, this.catalog);
+  }
+
+  countLabel(count: number, singular: string): string {
+    return `${count} ${count === 1 ? singular : `${singular}s`}`;
+  }
+
   addTemplateEffect(): void {
     this.openEffectForm('template', this.templateId, null);
   }
@@ -239,7 +262,8 @@ export class TemplateResourceComponent implements OnInit {
     applied: AppliedEffect | null,
   ): void {
     const ref = this.dialog.open(EffectFormComponent, {
-      width: '480px',
+      width: '560px',
+      maxWidth: '92vw',
       data: { target, targetId, applied },
     });
     ref.afterClosed().subscribe((result) => {

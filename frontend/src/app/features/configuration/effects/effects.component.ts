@@ -7,9 +7,12 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
-  EFFECT_CATEGORY_LABELS,
   EffectDefinition,
-  EffectParameter,
+  effectCategoryIcon,
+  effectCategoryLabel,
+  effectIcon as resolveEffectIcon,
+  effectTargetIcon,
+  effectTargetLabel,
 } from '../../../core/models/effect';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -68,21 +71,22 @@ export class EffectsComponent implements OnInit {
     });
   }
 
-  categoryLabel(category: string): string {
-    return EFFECT_CATEGORY_LABELS[category] ?? category;
+  categoryLabel = effectCategoryLabel;
+  categoryIcon = effectCategoryIcon;
+  targetLabel = effectTargetLabel;
+  targetIcon = effectTargetIcon;
+
+  effectIcon(effect: EffectDefinition): string {
+    return resolveEffectIcon(effect.name, effect.category);
   }
 
-  targetLabel(target: string): string {
-    return target === 'audio' ? 'Audio' : target === 'video' ? 'Video' : 'Both';
+  categoryClass(category: string): string {
+    return `cat-${category}`;
   }
 
-  paramSummary(effect: EffectDefinition): string {
-    if (!effect.parameters.length) {
-      return 'No parameters';
-    }
-    return effect.parameters
-      .map((p: EffectParameter) => `${p.label}: ${p.default ?? '—'}`)
-      .join(' · ');
+  effectCountLabel(group: CategoryGroup): string {
+    const count = group.effects.length;
+    return `${count} ${count === 1 ? 'effect' : 'effects'}`;
   }
 
   private groupByCategory(catalog: EffectDefinition[]): CategoryGroup[] {

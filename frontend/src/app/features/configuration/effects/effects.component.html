@@ -1,42 +1,101 @@
 <div class="effects-shell">
   <header class="effects-header">
-    <div>
-      <h1>Effects</h1>
-      <p class="subtitle">Browse the available video and audio effects powered by MoviePy.</p>
+    <div class="header-title">
+      <span class="page-icon" aria-hidden="true"><mat-icon>auto_awesome</mat-icon></span>
+      <div>
+        <h1>Effects</h1>
+        <p class="subtitle">Browse the video and audio effects powered by MoviePy.</p>
+      </div>
     </div>
     <div class="header-actions">
       <theme-toggle></theme-toggle>
-      <button mat-button routerLink="/">Back to Home</button>
+      <button mat-button routerLink="/">
+        <mat-icon>arrow_back</mat-icon>
+        Back to Home
+      </button>
     </div>
   </header>
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
 
-  <div *ngIf="error && !loading" class="state-message">
+  <div *ngIf="error && !loading" class="state-message state-error">
+    <mat-icon class="state-icon" aria-hidden="true">error_outline</mat-icon>
     <p>Could not load effects: {{ error }}</p>
-    <button mat-button color="primary" (click)="load()">Retry</button>
+    <button mat-stroked-button color="primary" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
   </div>
 
-  <div *ngFor="let group of groups" class="category-group">
-    <h2 class="category-title">{{ group.label }}</h2>
-    <div class="effect-grid">
-      <mat-card *ngFor="let effect of group.effects" class="effect-card">
-        <mat-card-header>
-          <mat-card-title>{{ effect.label }}</mat-card-title>
-          <mat-card-subtitle>{{ effect.name }}</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <p class="effect-description">{{ effect.description }}</p>
-          <p class="effect-params">{{ paramSummary(effect) }}</p>
-          <mat-chip-set>
-            <mat-chip>{{ targetLabel(effect.target) }}</mat-chip>
-          </mat-chip-set>
-        </mat-card-content>
-      </mat-card>
-    </div>
+  <div *ngIf="!loading && !error && groups.length === 0" class="state-message state-empty">
+    <span class="empty-icon" aria-hidden="true"><mat-icon>auto_awesome</mat-icon></span>
+    <h2>No effects available</h2>
+    <p>
+      The effect catalog is empty right now. Effects configured on the backend will show up here
+      automatically.
+    </p>
   </div>
 
-  <div *ngIf="!loading && !error && groups.length === 0" class="state-message">
-    <p>No effects available.</p>
+  <div *ngIf="!loading && !error && groups.length > 0" class="category-list">
+    <section *ngFor="let group of groups" class="category-group">
+      <div class="category-header">
+        <span class="category-icon" [ngClass]="categoryClass(group.category)" aria-hidden="true">
+          <mat-icon>{{ categoryIcon(group.category) }}</mat-icon>
+        </span>
+        <h2 class="category-title">{{ group.label }}</h2>
+        <span class="category-count">{{ effectCountLabel(group) }}</span>
+      </div>
+
+      <div class="effect-grid">
+        <mat-card *ngFor="let effect of group.effects" class="effect-card">
+          <mat-card-header>
+            <mat-icon
+              mat-card-avatar
+              class="effect-avatar"
+              [ngClass]="categoryClass(effect.category)"
+              aria-hidden="true"
+            >
+              {{ effectIcon(effect) }}
+            </mat-icon>
+            <mat-card-title>{{ effect.label }}</mat-card-title>
+            <mat-card-subtitle class="effect-name">{{ effect.name }}</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <p class="effect-description">{{ effect.description }}</p>
+
+            <div class="effect-params">
+              <span class="params-label">
+                <mat-icon aria-hidden="true">tune</mat-icon>
+                Parameters
+              </span>
+              <div class="param-list" *ngIf="effect.parameters.length > 0; else noParams">
+                <span class="param-chip" *ngFor="let param of effect.parameters">
+                  <span class="param-name">{{ param.label }}</span>
+                  <span class="param-default">{{ param.default ?? '—' }}</span>
+                </span>
+              </div>
+              <ng-template #noParams>
+                <span class="params-empty">
+                  <mat-icon aria-hidden="true">check_circle</mat-icon>
+                  No parameters — applies as-is
+                </span>
+              </ng-template>
+            </div>
+
+            <mat-chip-set class="effect-chips">
+              <mat-chip>
+                <mat-icon matChipAvatar aria-hidden="true">{{ targetIcon(effect.target) }}</mat-icon>
+                {{ targetLabel(effect.target) }}
+              </mat-chip>
+              <mat-chip>
+                <mat-icon matChipAvatar aria-hidden="true">{{ categoryIcon(effect.category) }}</mat-icon>
+                {{ categoryLabel(effect.category) }}
+              </mat-chip>
+            </mat-chip-set>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </section>
   </div>
 </div>

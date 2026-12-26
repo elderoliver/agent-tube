@@ -23,36 +23,96 @@
 
   <mat-spinner *ngIf="loading" diameter="32" class="center-spinner"></mat-spinner>
 
-  <div *ngIf="error && !loading" class="state-message">
+  <div *ngIf="error && !loading" class="state-message state-error">
+    <mat-icon class="state-icon" aria-hidden="true">error_outline</mat-icon>
     <p>Could not load resources: {{ error }}</p>
-    <button mat-button color="primary" (click)="load()">Retry</button>
+    <button mat-stroked-button color="primary" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
   </div>
 
   <ng-container *ngIf="!loading && !error">
     <section class="effects-section">
       <div class="section-header">
-        <h2>Template Effects</h2>
-        <button mat-button color="primary" (click)="addTemplateEffect()">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true"><mat-icon>auto_awesome</mat-icon></span>
+          <h2>Template Effects</h2>
+          <span class="section-count">{{ countLabel(templateEffects.length, 'effect') }}</span>
+        </div>
+        <button mat-stroked-button color="primary" (click)="addTemplateEffect()">
           <mat-icon>add</mat-icon> Add Effect
         </button>
       </div>
-      <div *ngIf="templateEffects.length === 0" class="effects-empty">No effects applied to this template.</div>
+
+      <div *ngIf="templateEffects.length === 0" class="effects-empty">
+        <span class="effects-empty-icon" aria-hidden="true"><mat-icon>movie_filter</mat-icon></span>
+        <div class="effects-empty-text">
+          <p class="effects-empty-title">No effects applied yet</p>
+          <p class="effects-empty-hint">
+            Template effects run on every resource below. Add one to change the look, timing, or
+            sound of the result.
+          </p>
+        </div>
+        <button mat-stroked-button color="primary" (click)="addTemplateEffect()">
+          <mat-icon>add</mat-icon> Add Effect
+        </button>
+      </div>
+
       <div *ngIf="templateEffects.length > 0" class="effect-list">
-        <div *ngFor="let effect of templateEffects" class="effect-item">
-          <span class="effect-name">{{ effectLabel(effect) }}</span>
-          <button mat-icon-button class="effect-action" (click)="editTemplateEffect(effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
-          <button mat-icon-button class="effect-action" color="warn" (click)="removeTemplateEffect(effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+        <div
+          *ngFor="let effect of templateEffects"
+          class="effect-item"
+          [matTooltip]="effectSummary(effect)"
+        >
+          <span class="effect-item-icon" aria-hidden="true">
+            <mat-icon>{{ effectIcon(effect) }}</mat-icon>
+          </span>
+          <span class="effect-text">
+            <span class="effect-name">{{ effectLabel(effect) }}</span>
+            <span class="effect-params" *ngIf="effectSummary(effect) as summary">{{ summary }}</span>
+          </span>
+          <button
+            mat-icon-button
+            class="effect-action"
+            (click)="editTemplateEffect(effect)"
+            aria-label="Edit effect"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            class="effect-action"
+            color="warn"
+            (click)="removeTemplateEffect(effect)"
+            aria-label="Remove effect"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
       </div>
     </section>
 
     <section class="resources-section">
       <div class="section-header">
-        <h2>Resources</h2>
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true"><mat-icon>perm_media</mat-icon></span>
+          <h2>Resources</h2>
+          <span class="section-count">{{ countLabel(resources.length, 'resource') }}</span>
+        </div>
       </div>
 
-      <div *ngIf="resources.length === 0" class="state-message">
-        <p>No resources yet. Add an image, video, audio, or prompt resource.</p>
+      <div *ngIf="resources.length === 0" class="resources-empty">
+        <span class="effects-empty-icon" aria-hidden="true"><mat-icon>perm_media</mat-icon></span>
+        <div class="effects-empty-text">
+          <p class="effects-empty-title">No resources yet</p>
+          <p class="effects-empty-hint">
+            Add an image, video, audio, or prompt resource and the agent will arrange them for you.
+          </p>
+        </div>
+        <button mat-stroked-button color="primary" (click)="openCreate()">
+          <mat-icon>add</mat-icon> Add Resource
+        </button>
       </div>
 
       <div *ngIf="resources.length > 0" class="resource-list">
@@ -91,15 +151,45 @@
             </p>
             <p class="meta file-path" *ngIf="r.filePath && !isUrl(r.filePath)" [title]="r.filePath">{{ fileName(r) }}</p>
             <div class="resource-effects">
-              <span class="effects-label" *ngIf="r.effects?.length">Effects:</span>
+              <span class="effects-label" *ngIf="r.effects?.length">
+                <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+                Effects
+              </span>
               <div class="effect-row" *ngIf="r.effects?.length">
-                <div class="effect-item compact" *ngFor="let effect of r.effects">
+                <div
+                  class="effect-item compact"
+                  *ngFor="let effect of r.effects"
+                  [matTooltip]="effectSummary(effect)"
+                >
+                  <span class="effect-item-icon" aria-hidden="true">
+                    <mat-icon>{{ effectIcon(effect) }}</mat-icon>
+                  </span>
                   <span class="effect-name">{{ effectLabel(effect) }}</span>
-                  <button mat-icon-button class="effect-action" (click)="editResourceEffect(r, effect)" aria-label="Edit effect"><mat-icon>edit</mat-icon></button>
-                  <button mat-icon-button class="effect-action" color="warn" (click)="removeResourceEffect(r, effect)" aria-label="Remove effect"><mat-icon>delete</mat-icon></button>
+                  <button
+                    mat-icon-button
+                    class="effect-action"
+                    (click)="editResourceEffect(r, effect)"
+                    aria-label="Edit effect"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    class="effect-action"
+                    color="warn"
+                    (click)="removeResourceEffect(r, effect)"
+                    aria-label="Remove effect"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
                 </div>
               </div>
-              <button mat-stroked-button color="primary" class="add-effect-button" (click)="addResourceEffect(r)">
+              <button
+                mat-stroked-button
+                color="primary"
+                class="add-effect-button"
+                (click)="addResourceEffect(r)"
+              >
                 <mat-icon>add</mat-icon> Add Effect
               </button>
             </div>

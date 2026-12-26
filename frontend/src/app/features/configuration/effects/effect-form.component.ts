@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -11,7 +13,11 @@ import {
   AppliedEffect,
   EffectDefinition,
   EffectParameter,
-  EFFECT_CATEGORY_LABELS,
+  effectCategoryIcon,
+  effectCategoryLabel,
+  effectIcon as resolveEffectIcon,
+  effectTargetIcon,
+  effectTargetLabel,
 } from '../../../core/models/effect';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -37,7 +43,9 @@ interface CategoryGroup {
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
+    MatChipsModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatProgressSpinnerModule,
@@ -53,6 +61,26 @@ export class EffectFormComponent implements OnInit {
   saving = false;
   serverError: string | null = null;
   selectedEffect: EffectDefinition | null = null;
+
+  categoryLabel = effectCategoryLabel;
+  categoryIcon = effectCategoryIcon;
+  targetLabel = effectTargetLabel;
+  targetIcon = effectTargetIcon;
+  effectIcon = resolveEffectIcon;
+
+  paramHint(param: EffectParameter): string {
+    const parts: string[] = [];
+    if (param.default != null && param.default !== '') {
+      parts.push(`Default: ${param.default}`);
+    }
+    if (param.min != null) {
+      parts.push(`Min: ${param.min}`);
+    }
+    if (param.max != null) {
+      parts.push(`Max: ${param.max}`);
+    }
+    return parts.length ? parts.join(' · ') : 'Optional';
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -212,7 +240,7 @@ export class EffectFormComponent implements OnInit {
     for (const category of CATEGORY_ORDER) {
       const effects = catalog.filter((e) => e.category === category);
       if (effects.length) {
-        result.push({ category, label: EFFECT_CATEGORY_LABELS[category] ?? category, effects });
+        result.push({ category, label: effectCategoryLabel(category), effects });
       }
     }
     for (const effect of catalog) {
@@ -223,7 +251,7 @@ export class EffectFormComponent implements OnInit {
         } else {
           result.push({
             category: effect.category,
-            label: EFFECT_CATEGORY_LABELS[effect.category] ?? effect.category,
+            label: effectCategoryLabel(effect.category),
             effects: [effect],
           });
         }
