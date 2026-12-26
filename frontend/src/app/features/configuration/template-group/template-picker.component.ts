@@ -59,7 +59,8 @@ export class TemplatePickerComponent implements OnInit {
   ngOnInit(): void {
     this.templateService.list().subscribe({
       next: (templates) => {
-        this.templates = templates;
+        // Only show templates that are not assigned to a project (project_id = null).
+        this.templates = templates.filter((template) => template.projectId == null);
         this.loading = false;
       },
       error: (err) => {
