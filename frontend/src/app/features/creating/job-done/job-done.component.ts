@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { JobStatus, RenderJobStatus } from '../../../core/models/job';
 import { Project } from '../../../core/models/project';
 import { FinalFile, RenderLogEntry } from '../../../core/models/result';
@@ -23,7 +24,14 @@ const POLL_INTERVAL_MS = 2000;
 
 @Component({
   selector: 'job-done-component',
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [
+    CommonModule,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './job-done.component.html',
   styleUrls: ['./job-done.component.scss'],
 })
@@ -40,6 +48,8 @@ export class JobDoneComponent implements OnInit, OnDestroy {
   entries: RenderLogEntry[] = [];
   starting = false;
   cleaning = false;
+  /** True while the state of an earlier render is being restored. */
+  resuming = true;
   error: string | null = null;
   cleanupMessage: string | null = null;
 
@@ -52,7 +62,8 @@ export class JobDoneComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.start();
+    // Opening the step never starts a render: only `start()` (the button) does.
+    this.resume();
   }
 
   ngOnDestroy(): void {
@@ -84,6 +95,11 @@ export class JobDoneComponent implements OnInit, OnDestroy {
     return !!this.finalFile && !this.running && !this.error;
   }
 
+  /** True when nothing was rendered yet: the user has to start the render. */
+  get canStart(): boolean {
+    return !this.resuming && !this.running && !this.finalFile && !this.error;
+  }
+
   get videoUrl(): string | null {
     if (!this.finalFile || !this.current) {
       return null;
@@ -105,12 +121,58 @@ export class JobDoneComponent implements OnInit, OnDestroy {
     this.start(true);
   }
 
+  /**
+   * Restores the state of an earlier render without starting a new one.
+   *
+   * A running render is polled again, a finished one shows its result and a
+   * project without any render job stays in the idle state with the
+   * "Start the final render" button.
+   */
+  private resume(): void {
+    const project = this.current;
+    if (!project) {
+      this.resuming = false;
+      return;
+    }
+    this.resuming = true;
+    this.resultService.getRenderStatus(project.id).subscribe({
+      next: (job) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.resuming = false;
+        this.job = job;
+        this.loadLog();
+        if (job.status === 'PENDING' || job.status === 'RUNNING') {
+          this.poll();
+        } else if (job.status === 'SUCCESS') {
+          this.loadResult();
+        } else if (job.status === 'ERROR') {
+          this.error = job.error || 'The last final render failed.';
+          this.scrollLog();
+        }
+      },
+      error: (err) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.resuming = false;
+        // No render has been started for this project yet.
+        if (err.code === 'JOB_NOT_FOUND') {
+          return;
+        }
+        this.error = err.message;
+      },
+    });
+  }
+
   /** Starts (or resumes) the final render and polls its progress. */
   start(force = false): void {
     if (!this.current || this.starting) {
       return;
     }
     this.starting = true;
+    this.resuming = false;
     this.error = null;
     this.cleanupMessage = null;
     this.finalFile = null;
@@ -213,6 +275,11 @@ export class JobDoneComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         if (this.destroyed) {
+          return;
+        }
+        // No final video (yet): stay idle so the user can start the render.
+        if (err.code === 'FINAL_FILE_NOT_FOUND') {
+          this.finalFile = null;
           return;
         }
         this.fail(err.message);

@@ -2106,6 +2106,9 @@ Files and responsibilities:
   - `getPosterUrl(projectId)`
   - `cleanup(projectId)`
 - `features/creating/job-done/job-done.component.ts`:
+  - Opening the step only restores the state of the last render; the final
+    render is started explicitly with the "Start the final render" button (no
+    auto-start).
   - Success state with a completion checkmark and "Your video is ready".
   - Video.js player configured with the final file URL and poster.
   - Metadata display: duration, resolution, file size.
@@ -2122,6 +2125,7 @@ Files and responsibilities:
 - Update `ViewWorkComponent`:
   - Render `JobDoneComponent` for step 3.
   - Highlight the "Job Done" stepper step.
+  - "Next" button on the Editing step to advance to "Job Done".
 - Error and completion notifications via snackbar.
 
 ### Completion Status

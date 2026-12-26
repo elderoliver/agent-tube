@@ -46,6 +46,11 @@
       </mat-step>
       <mat-step label="Editing" [completed]="currentStepIndex > 3">
         <pre-edit-process-component [project]="project"></pre-edit-process-component>
+        <div class="actions">
+          <button mat-raised-button color="primary" type="button" (click)="goToNextStep()">
+            Next
+          </button>
+        </div>
       </mat-step>
       <mat-step label="Job Done" [completed]="currentStepIndex > 4">
         <job-done-component

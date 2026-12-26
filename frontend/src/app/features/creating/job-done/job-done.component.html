@@ -26,6 +26,27 @@
     </button>
   </div>
 
+  <div class="resume-state" *ngIf="resuming">
+    <mat-spinner diameter="28"></mat-spinner>
+    <span>Checking the last render…</span>
+  </div>
+
+  <div class="start-card" *ngIf="canStart">
+    <mat-icon class="start-icon">movie_filter</mat-icon>
+    <div class="start-body">
+      <h3>Ready to render</h3>
+      <p>
+        The final render does not start by itself. Use the button below to build
+        <strong>{{ current?.name || 'your project' }}</strong> from the uploaded video and the
+        generated templates, resources and effects.
+      </p>
+    </div>
+    <button mat-flat-button color="primary" type="button" (click)="start()">
+      <mat-icon>play_arrow</mat-icon>
+      Start the final render
+    </button>
+  </div>
+
   <ng-container *ngIf="finalFile as file">
     <div class="success-card">
       <mat-icon class="success-icon">check_circle</mat-icon>
