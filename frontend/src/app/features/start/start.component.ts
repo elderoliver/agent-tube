@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { AppHeaderComponent } from '../../core/components/app-header/app-header.component';
 
 @Component({
   selector: 'start-component',
@@ -19,6 +20,7 @@ import { NotificationService } from '../../core/services/notification.service';
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    AppHeaderComponent,
   ],
   templateUrl: './start.component.html',
   styleUrls: ['./start.component.scss'],

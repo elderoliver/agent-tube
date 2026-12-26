@@ -18,8 +18,8 @@ import {
 } from '../../../core/models/template';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AppHeaderComponent } from '../../../core/components/app-header/app-header.component';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
-import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { TemplateFormComponent } from './template-form.component';
 import { GroupPickerComponent } from './group-picker.component';
 
@@ -34,7 +34,7 @@ import { GroupPickerComponent } from './group-picker.component';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    ThemeToggleComponent,
+    AppHeaderComponent,
   ],
   templateUrl: './template.component.html',
   styleUrls: ['./template.component.scss'],

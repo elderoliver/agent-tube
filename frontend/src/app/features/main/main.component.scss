@@ -4,68 +4,6 @@
   padding: 40px 24px 56px;
 }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  flex-wrap: wrap;
-  margin-bottom: 40px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--app-border);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-.brand-logo {
-  height: 56px;
-  width: auto;
-  filter: drop-shadow(0 6px 18px var(--app-primary-soft-strong));
-}
-
-.brand-title {
-  margin: 0;
-  background: linear-gradient(
-    92deg,
-    var(--app-primary) 0%,
-    var(--app-accent-purple) 62%,
-    var(--app-accent-cyan) 100%
-  );
-  background-clip: text;
-  color: transparent;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  -webkit-background-clip: text;
-}
-
-.brand-subtitle {
-  margin: 6px 0 0;
-  color: var(--app-text-secondary);
-  font-size: 14px;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.topbar-actions button mat-icon {
-  font-size: 20px;
-  height: 20px;
-  line-height: 20px;
-  margin-right: 6px;
-  width: 20px;
-}
-
 .recent h2 {
   color: var(--app-text);
   font-size: 20px;

@@ -10,8 +10,8 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AGENT_PROMPT_VARIABLES, Agent, providerLabel } from '../../../core/models/agent';
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AppHeaderComponent } from '../../../core/components/app-header/app-header.component';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
-import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { AgentFormComponent, AgentFormData } from './agent-form.component';
 
 /** Standard video-editing prompt offered when creating a new agent. */
@@ -47,7 +47,7 @@ You need to suggest this kind of template `;
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    ThemeToggleComponent,
+    AppHeaderComponent,
   ],
   templateUrl: './agents.component.html',
   styleUrls: ['./agents.component.scss'],

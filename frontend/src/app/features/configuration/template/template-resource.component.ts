@@ -29,8 +29,8 @@ import { TemplateService } from '../../../core/services/template.service';
 import { ResourceService } from '../../../core/services/resource.service';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AppHeaderComponent } from '../../../core/components/app-header/app-header.component';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
-import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { ResourceFormComponent } from './resource-form.component';
 import { EffectFormComponent } from '../effects/effect-form.component';
 
@@ -46,7 +46,7 @@ import { EffectFormComponent } from '../effects/effect-form.component';
     MatProgressSpinnerModule,
     MatTooltipModule,
     MatDialogModule,
-    ThemeToggleComponent,
+    AppHeaderComponent,
   ],
   templateUrl: './template-resource.component.html',
   styleUrls: ['./template-resource.component.scss'],

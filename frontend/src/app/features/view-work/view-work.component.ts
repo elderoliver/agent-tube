@@ -14,6 +14,7 @@ import {
 } from '../creating/select-template-group/select-template-group.component';
 import { SettingsComponent } from '../creating/select-template-group/settings.component';
 import { PreEditProcessComponent } from '../creating/pre-edit/pre-edit-process.component';
+import { AppHeaderComponent } from '../../core/components/app-header/app-header.component';
 
 @Component({
   selector: 'view-work-component',
@@ -27,6 +28,7 @@ import { PreEditProcessComponent } from '../creating/pre-edit/pre-edit-process.c
     SelectTemplateGroupComponent,
     SettingsComponent,
     PreEditProcessComponent,
+    AppHeaderComponent,
   ],
   templateUrl: './view-work.component.html',
   styleUrls: ['./view-work.component.scss'],

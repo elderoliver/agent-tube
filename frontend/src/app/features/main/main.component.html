@@ -1,58 +1,10 @@
 <div class="main-shell">
-  <header class="topbar">
-    <div class="brand">
-      <img src="logo.png" alt="AgentTube logo" class="brand-logo" />
-      <div class="brand-copy">
-        <h1 class="brand-title">AgentTube</h1>
-        <p class="brand-subtitle">AI-powered video editing agent</p>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <button mat-button [matMenuTriggerFor]="configMenu">
-        <mat-icon>settings</mat-icon>
-        Configuration
-      </button>
-      <mat-menu #configMenu="matMenu">
-        <button
-          mat-menu-item
-          routerLink="/configuration/agents"
-          routerLinkActive="config-menu-item-active"
-        >
-          <mat-icon>smart_toy</mat-icon>
-          Agents
-        </button>
-        <button
-          mat-menu-item
-          routerLink="/configuration/groups"
-          routerLinkActive="config-menu-item-active"
-        >
-          <mat-icon>folder</mat-icon>
-          Template Groups
-        </button>
-        <button
-          mat-menu-item
-          routerLink="/configuration/templates"
-          routerLinkActive="config-menu-item-active"
-        >
-          <mat-icon>description</mat-icon>
-          Templates
-        </button>
-        <button
-          mat-menu-item
-          routerLink="/configuration/effects"
-          routerLinkActive="config-menu-item-active"
-        >
-          <mat-icon>auto_awesome</mat-icon>
-          Effects
-        </button>
-      </mat-menu>
-      <theme-toggle></theme-toggle>
-      <button mat-raised-button color="primary" routerLink="/project/new">
-        <mat-icon>add</mat-icon>
-        Start New Project
-      </button>
-    </div>
-  </header>
+  <app-header>
+    <button mat-raised-button color="primary" routerLink="/project/new">
+      <mat-icon>add</mat-icon>
+      Start New Project
+    </button>
+  </app-header>
 
   <section class="recent">
     <h2>Recent Projects</h2>

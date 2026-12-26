@@ -10,8 +10,8 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TemplateGroup } from '../../../core/models/group';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AppHeaderComponent } from '../../../core/components/app-header/app-header.component';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
-import { ThemeToggleComponent } from '../../../core/components/theme-toggle/theme-toggle.component';
 import { GroupFormComponent } from './group-form.component';
 
 @Component({
@@ -25,7 +25,7 @@ import { GroupFormComponent } from './group-form.component';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    ThemeToggleComponent,
+    AppHeaderComponent,
   ],
   templateUrl: './template-group.component.html',
   styleUrls: ['./template-group.component.scss'],

@@ -1,4 +1,6 @@
 <div class="items-shell">
+  <app-header></app-header>
+
   <header class="items-header">
     <div>
       <button mat-button routerLink="/configuration/groups">
@@ -8,7 +10,6 @@
       <p class="subtitle" *ngIf="group?.description">{{ group?.description }}</p>
     </div>
     <div class="header-actions">
-      <theme-toggle></theme-toggle>
       <button mat-raised-button color="primary" (click)="addTemplate()">
         <mat-icon>add</mat-icon> Add Template
       </button>

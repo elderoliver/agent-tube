@@ -4,8 +4,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { ThemeService } from '../../services/theme.service';
 
 /**
- * Icon button that flips the AgentTube theme (see ThemeService). Used in the
- * home page top bar and in the configuration page headers.
+ * Icon button that flips the AgentTube theme (see ThemeService). Rendered by the
+ * shared AppHeaderComponent, which is shown on the main, configuration and
+ * project pages.
  */
 @Component({
   selector: 'theme-toggle',

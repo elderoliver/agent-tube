@@ -1,4 +1,6 @@
 <div class="resources-shell">
+  <app-header></app-header>
+
   <header class="resources-header">
     <div>
       <button mat-button routerLink="/configuration/templates">
@@ -14,7 +16,6 @@
       </p>
     </div>
     <div class="header-actions">
-      <theme-toggle></theme-toggle>
       <button mat-raised-button color="primary" (click)="openCreate()">
         <mat-icon>add</mat-icon> Add Resource
       </button>
