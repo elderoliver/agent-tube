@@ -342,6 +342,18 @@ def _build_resource_clip(resource: dict, template: dict, timeline: dict, track: 
     else:
         clip = track(AudioFileClip(str(path)))
 
+    # Image clips carry no duration until one is set, but duration-dependent
+    # resource effects (fade out, crossfade, slide out, freeze, time mirror)
+    # need it, so assign the provisional duration up front. Video and audio
+    # clips keep their natural duration and are trimmed below instead.
+    if getattr(clip, "duration", None) is None:
+        provisional = _to_float(template.get("duration"), None) or duration_available
+        clip = track(
+            clip.with_duration(
+                max(0.05, min(float(provisional), max(0.05, duration_available)))
+            )
+        )
+
     # Resource-scoped effects: position-based transitions run last.
     deferred: list[tuple[str, list]] = []
     notes: list[str] = []

@@ -134,16 +134,29 @@ def transcription_text(project_id: int, transcript: TranscriptRead | None) -> st
 
 
 def _load_selected_templates(conn: sqlite3.Connection, project_id: int) -> list[dict]:
-    """Return the project's selected templates with their resources and effects."""
+    """Return the project's selected templates with their resources and effects.
+
+    Each resource carries its ``tblResourceEffects`` rows as ``effects`` so the
+    resource-level effects configured on the library template are copied to the
+    generated project templates.
+    """
+    has_template_effects = template_dal.table_exists(conn, "tblTemplateEffects")
+    has_resource_effects = template_dal.table_exists(conn, "tblResourceEffects")
     templates: list[dict] = []
     for pt in project_template_dal.list_by_project(conn, project_id):
         template = template_dal.get_by_id(conn, pt["template_id"])
         if template is None:
             continue
-        template["resources"] = resource_dal.list_by_template(conn, template["id"])
-        has_effects = template_dal.table_exists(conn, "tblTemplateEffects")
+        resources = resource_dal.list_by_template(conn, template["id"])
+        for resource in resources:
+            resource["effects"] = (
+                effect_dal.list_by(conn, "resource", resource["id"])
+                if has_resource_effects
+                else []
+            )
+        template["resources"] = resources
         template["effects"] = (
-            effect_dal.list_by(conn, "template", template["id"]) if has_effects else []
+            effect_dal.list_by(conn, "template", template["id"]) if has_template_effects else []
         )
         templates.append(template)
     return templates
@@ -341,6 +354,36 @@ def _normalize_effect_values(effect_name: str, params: list) -> list[str]:
         return ([str(p) for p in params] + [None, None, None, None])[:4]
 
 
+def _copy_resource_effects(
+    conn: sqlite3.Connection,
+    resource_id: int,
+    effects: list | None,
+    now: str,
+) -> list[dict]:
+    """Copy the source resource's ``tblResourceEffects`` rows to ``resource_id``.
+
+    Returns the copied effects as ``{effectName, parameters}`` entries for the
+    saved suggestion record. Rows are copied verbatim (name and the four
+    parameter columns) because they were already validated when configured.
+    """
+    saved: list[dict] = []
+    for effect in effects or []:
+        if not isinstance(effect, dict):
+            continue
+        effect_name = str(effect.get("effect_name") or "").strip().upper()
+        if not effect_name:
+            continue
+        values = [effect.get(f"parameter_{index}") for index in range(1, 5)]
+        effect_dal.insert(conn, "resource", resource_id, effect_name, values, now)
+        saved.append(
+            {
+                "effectName": effect_name,
+                "parameters": [value for value in values if value is not None],
+            }
+        )
+    return saved
+
+
 def _cleanup_generated_assets(conn: sqlite3.Connection, project_id: int) -> None:
     """Delete media downloaded for the previous run of generated templates.
 
@@ -407,6 +450,12 @@ def persist_generated_templates(
     resources (PROMPT_IMAGE/PROMPT_VIDEO/PROMPT_AUDIO) are resolved through
     SerpAPI: the first best result for the prompt is downloaded into the
     project's ``assets`` folder and stored on ``file_path``.
+
+    Resource-level effects (``tblResourceEffects``) configured on the matched
+    source resource are static configuration, just like its size, position and
+    sort order, so they are copied to the generated resource
+    (``tblResourceEffects.template_resource_id`` points at the new row) and are
+    therefore applied by the final renderer.
     """
     source_by_id = {t["id"]: t for t in templates}
     now = utc_now_iso()
@@ -481,6 +530,9 @@ def persist_generated_templates(
                 time_ini,
                 now,
             )
+            resource_effects_saved = _copy_resource_effects(
+                conn, resource_id, matched.get("effects"), now
+            )
             warning: str | None = None
             if type_ in _PROMPT_RESOURCE_TYPES and prompt:
                 # Resolve the prompt to a downloaded media file (first best result).
@@ -497,6 +549,7 @@ def persist_generated_templates(
                     "filePath": row.get("file_path", file_path),
                     "timeIni": time_ini,
                     "updatedAt": row.get("updated_at"),
+                    "effects": resource_effects_saved,
                     "warning": warning,
                 }
             )

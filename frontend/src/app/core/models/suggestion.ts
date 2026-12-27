@@ -13,6 +13,8 @@ export interface GeneratedTemplateResource {
   filePath?: string | null;
   /** Video timestamp where the resource starts appearing (`MM:SS`, e.g. `"01:35"`). */
   timeIni?: string | null;
+  /** Resource-level effects copied from the library template resource. */
+  effects?: GeneratedTemplateEffect[];
   /** Last update timestamp of the resource (used to cache-bust file previews). */
   updatedAt?: string | null;
   /** Non-fatal warning raised while resolving the resource (e.g. no SerpAPI result). */

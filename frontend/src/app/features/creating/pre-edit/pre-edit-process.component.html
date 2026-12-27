@@ -121,6 +121,9 @@
                 <span class="chip chip-time" *ngIf="r.timeIni">{{ r.timeIni }}</span>
                 <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
               </div>
+              <div class="resource-effects" *ngIf="r.effects?.length">
+                <span class="chip chip-effect" *ngFor="let e of r.effects">{{ e.effectName }}</span>
+              </div>
               <a
                 class="resource-file"
                 *ngIf="previewUrl(r) as src"

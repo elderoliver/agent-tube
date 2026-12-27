@@ -353,6 +353,13 @@
   gap: 8px;
 }
 
+.resource-effects {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .resource-file {
   color: var(--app-accent-cyan);
   font-size: 12px;
