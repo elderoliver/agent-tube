@@ -8,7 +8,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AGENT_PROMPT_VARIABLES, Agent, ProviderOption } from '../../../core/models/agent';
+import {
+  AGENT_PROMPT_VARIABLES,
+  Agent,
+  ProviderModelOption,
+  ProviderOption,
+  effortLabel as formatEffortLabel,
+} from '../../../core/models/agent';
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -62,6 +68,7 @@ export class AgentFormComponent implements OnInit {
       apiVendor: ['openai', Validators.required],
       model: [''],
       customModel: [''],
+      effort: [''],
       prompt: ['', Validators.maxLength(10000)],
     });
     if (!this.data?.agent && this.data?.standardPrompt) {
@@ -131,34 +138,96 @@ export class AgentFormComponent implements OnInit {
       apiVendor: agent.apiVendor,
       prompt: agent.prompt,
     });
-    const models = this.modelsFor(agent.apiVendor);
-    if (models.includes(agent.model)) {
-      this.form.patchValue({ model: agent.model });
+    const savedEffort = (agent.effort || '').toLowerCase();
+    const known = this.modelsFor(agent.apiVendor).find((m) => m.value === agent.model);
+    if (known) {
+      this.form.patchValue({
+        model: agent.model,
+        effort: this.resolveEffort(known.efforts, known.defaultEffort, savedEffort),
+      });
       this.useCustomModel = false;
     } else {
-      this.form.patchValue({ model: CUSTOM_MODEL, customModel: agent.model });
+      const providerEfforts = this.providerEfforts(agent.apiVendor);
+      this.form.patchValue({
+        model: CUSTOM_MODEL,
+        customModel: agent.model,
+        effort: this.resolveEffort(providerEfforts, '', savedEffort),
+      });
       this.useCustomModel = true;
     }
   }
 
-  modelsFor(vendor: string): string[] {
+  modelsFor(vendor: string): ProviderModelOption[] {
     const provider = this.providers.find((p) => p.value === vendor);
     return provider ? provider.models : [];
   }
 
+  providerEfforts(vendor: string): string[] {
+    const provider = this.providers.find((p) => p.value === vendor);
+    return provider?.efforts ?? [];
+  }
+
+  /** Picks the saved effort when still valid, otherwise the model default / first option. */
+  private resolveEffort(efforts: string[], defaultEffort: string | undefined, saved: string): string {
+    if (saved && efforts.includes(saved)) {
+      return saved;
+    }
+    if (defaultEffort && efforts.includes(defaultEffort)) {
+      return defaultEffort;
+    }
+    return efforts[0] ?? '';
+  }
+
+  /** Effort values selectable for the current model (empty until a model is chosen). */
+  get effortOptions(): string[] {
+    const vendor = (this.form.value.apiVendor as string) || '';
+    if (this.useCustomModel) {
+      return this.providerEfforts(vendor);
+    }
+    const model = this.modelsFor(vendor).find((m) => m.value === this.form.value.model);
+    return model?.efforts ?? [];
+  }
+
+  effortLabel(effort: string): string {
+    return formatEffortLabel(effort);
+  }
+
   onVendorChange(): void {
-    this.form.patchValue({ model: '', customModel: '' });
+    this.form.patchValue({ model: '', customModel: '', effort: '' });
     this.useCustomModel = false;
   }
 
   onModelChange(value: string): void {
     this.useCustomModel = value === CUSTOM_MODEL;
+    if (this.useCustomModel) {
+      // Custom models accept every effort of the provider; empty means default.
+      this.form.patchValue({ effort: '' });
+      return;
+    }
+    const model = this.modelsFor(this.form.value.apiVendor as string).find((m) => m.value === value);
+    this.form.patchValue({
+      effort: this.resolveEffort(model?.efforts ?? [], model?.defaultEffort, ''),
+    });
+  }
+
+  onCustomModelChange(): void {
+    // Keep the chosen effort; it is cleared by ``onModelChange`` when the sentinel
+    // is picked and invalid values fall back to the provider default.
+    const efforts = this.providerEfforts(this.form.value.apiVendor as string);
+    const current = ((this.form.value.effort as string) || '').toLowerCase();
+    if (current && !efforts.includes(current)) {
+      this.form.patchValue({ effort: '' });
+    }
   }
 
   get effectiveModel(): string {
     return this.useCustomModel
       ? (this.form.value.customModel || '').trim()
       : (this.form.value.model || '').trim();
+  }
+
+  get effectiveEffort(): string {
+    return ((this.form.value.effort as string) || '').toLowerCase();
   }
 
   save(): void {
@@ -181,6 +250,7 @@ export class AgentFormComponent implements OnInit {
       name: (this.form.value.name as string).trim(),
       apiVendor: this.form.value.apiVendor as string,
       model,
+      effort: this.effectiveEffort,
       prompt: this.form.value.prompt as string,
     };
     this.loading = true;

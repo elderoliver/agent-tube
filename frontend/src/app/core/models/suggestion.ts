@@ -42,6 +42,8 @@ export interface PreEditSuggestion {
   agentName: string;
   apiVendor: string;
   model: string;
+  /** Reasoning effort used for the generation; absent on older suggestions. */
+  effort?: string;
   content: string;
   generatedAt: string;
   transcriptGeneratedAt: string;

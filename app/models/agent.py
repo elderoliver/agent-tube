@@ -15,6 +15,7 @@ class AgentCreate(_BaseAgent):
     name: str
     api_vendor: str
     model: str
+    effort: str = ""
     prompt: str = ""
 
 
@@ -22,6 +23,7 @@ class AgentUpdate(_BaseAgent):
     name: Optional[str] = None
     api_vendor: Optional[str] = None
     model: Optional[str] = None
+    effort: Optional[str] = None
     prompt: Optional[str] = None
 
 
@@ -30,6 +32,7 @@ class AgentRead(_BaseAgent):
     name: str
     api_vendor: str
     model: str
+    effort: str = ""
     prompt: str
     created_at: str
     updated_at: str

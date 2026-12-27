@@ -6,7 +6,12 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { AGENT_PROMPT_VARIABLES, Agent, providerLabel } from '../../../core/models/agent';
+import {
+  AGENT_PROMPT_VARIABLES,
+  Agent,
+  effortLabel as formatEffortLabel,
+  providerLabel,
+} from '../../../core/models/agent';
 import { AgentService } from '../../../core/services/agent.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AppHeaderComponent } from '../../../core/components/app-header/app-header.component';
@@ -83,6 +88,11 @@ export class AgentsComponent implements OnInit {
 
   providerLabel(vendor: string): string {
     return providerLabel(vendor);
+  }
+
+  /** Human readable reasoning effort shown on the agent card. */
+  effortLabel(effort: string): string {
+    return formatEffortLabel(effort);
   }
 
   /** Decorative avatar icon matching the agent provider. */

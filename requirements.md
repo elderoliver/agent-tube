@@ -221,7 +221,8 @@ Stores AI agent configurations.
 | id          | INTEGER | PRIMARY KEY AUTOINCREMENT                                  |
 | name        | TEXT    | NOT NULL UNIQUE                                            |
 | api_vendor  | TEXT    | NOT NULL; CHECK(api_vendor IN ('openai','deepseek'))       |
-| model       | TEXT    | NOT NULL; model name, e.g. gpt-4o, deepseek-chat           |
+| model       | TEXT    | NOT NULL; model name, e.g. gpt-6.3-astra, deepseek-v4-pro |
+| effort      | TEXT    | NOT NULL DEFAULT ''; reasoning effort, empty = provider default |
 | prompt      | TEXT    | NOT NULL DEFAULT ''; system/base prompt                    |
 | created_at  | TEXT    | NOT NULL                                                   |
 | updated_at  | TEXT    | NOT NULL                                                   |
@@ -649,6 +650,11 @@ Business rules:
 - Agent name is required and unique.
 - `apiVendor` must be one of `openai` or `deepseek`.
 - Model is required; the UI offers suggested models but allows custom model names.
+- Effort (`effort`) is the reasoning effort requested from the provider
+  (`none`/`low`/`medium`/`high`/`xhigh`/`max`, depending on the model). It
+  cascades from the provider to the model: the UI lists the efforts declared for
+  the selected model. An empty value means "use the provider default" and keeps
+  rows created before this column existed valid.
 - The prompt is optional and defaults to an empty string.
 - Deleting an agent that is referenced by a project sets the project's
   `agent_id` to NULL (do not cascade-delete projects).
@@ -673,56 +679,89 @@ Requirements:
 
 Files and responsibilities:
 - `app/models/agent.py` — Pydantic schemas:
-  - `AgentCreate { name: str, apiVendor: Literal['openai','deepseek'], model: str, prompt: str = '' }`
+  - `AgentCreate { name: str, apiVendor: Literal['openai','deepseek'], model: str, effort: str = '', prompt: str = '' }`
   - `AgentUpdate` (all optional)
-  - `AgentRead { id, name, apiVendor, model, prompt, createdAt, updatedAt }`
+  - `AgentRead { id, name, apiVendor, model, effort, prompt, createdAt, updatedAt }`
 - `app/dal/agent_dal.py` — CRUD for `tblAgent`; raise duplicate error on unique
   name conflict.
 - `app/routers/agents.py`:
   - `GET /api/agents` → list all agents.
   - `POST /api/agents` → create agent; 409 `AGENT_NAME_EXISTS` on duplicate name;
-    400 `VALIDATION_ERROR` for invalid vendor/model.
+    400 `VALIDATION_ERROR` for invalid vendor/model/effort.
   - `GET /api/agents/{agentId}` → agent or 404.
   - `PUT /api/agents/{agentId}` → update agent; same validations.
   - `DELETE /api/agents/{agentId}` → delete agent (projects keep `agent_id` NULL
     via FK `ON DELETE SET NULL`).
-  - `GET /api/agents/providers` → provider catalog:
+  - `GET /api/agents/providers` → provider catalog (provider → models → efforts):
     ```json
     { "data": [
-        { "value": "openai", "label": "OpenAI", "models": ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo"] },
-        { "value": "deepseek", "label": "DeepSeek", "models": ["deepseek-chat", "deepseek-reasoner"] }
+        { "value": "openai", "label": "OpenAI",
+          "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+          "models": [
+            { "value": "gpt-6.3-astra", "label": "GPT-6.3 Astra",
+              "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "medium" },
+            { "value": "gpt-6.2-sol", "label": "GPT-6.2 Sol",
+              "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "medium" },
+            { "value": "gpt-6.1-terra", "label": "GPT-6.1 Terra",
+              "efforts": ["none", "low", "medium", "high", "xhigh", "max"], "defaultEffort": "medium" },
+            { "value": "gpt-6-luna", "label": "GPT-6 Luna",
+              "efforts": ["none", "low", "medium", "high", "xhigh", "max"], "defaultEffort": "medium" }
+          ] },
+        { "value": "deepseek", "label": "DeepSeek",
+          "efforts": ["none", "low", "high", "max"],
+          "models": [
+            { "value": "deepseek-flash", "label": "DeepSeek Flash",
+              "efforts": ["none", "low", "high", "max"], "defaultEffort": "high" },
+            { "value": "deepseek-v4-pro", "label": "DeepSeek V4 Pro",
+              "efforts": ["none", "low", "high", "max"], "defaultEffort": "high" }
+          ] }
     ] }
     ```
+    The provider-level `efforts` apply to custom models (any identifier typed by
+    the user); `defaultEffort` is stored when the request omits `effort`.
 - `app/services/llm_service.py` — LangChain LLM factory:
-  - `get_chat_model(vendor: str, model: str)` returns a LangChain chat model:
-    - `openai` → `ChatOpenAI(model=model, api_key=OPENAI_API_KEY)`
+  - `get_chat_model(vendor: str, model: str, effort: str = '')` returns a LangChain
+    chat model:
+    - `openai` → `ChatOpenAI(model=model, api_key=OPENAI_API_KEY)` plus
+      `reasoning_effort=effort` when `effort` is set.
     - `deepseek` → `ChatDeepSeek(model=model, api_key=DEEPSEEK_API_KEY)`; if
       `langchain-deepseek` is unavailable, use `ChatOpenAI` with
-      `base_url="https://api.deepseek.com"` and `DEEPSEEK_API_KEY`.
+      `base_url="https://api.deepseek.com"` and `DEEPSEEK_API_KEY`. The effort is
+      passed as `reasoning_effort` (`low`/`high`/`max`); `effort='none'` disables
+      thinking through `extra_body={"thinking": {"type": "disabled"}}`.
   - `build_agent(agent_record, system_prompt)` returns a LangChain Runnable
-    (system prompt template + chat model). This factory is reused by Steps 8 and 9.
+    (system prompt template + chat model). This factory is reused by Steps 8 and 9
+    and forwards `tblAgent.effort` to `get_chat_model`.
   - Raise `LLM_CONFIGURATION_ERROR` when the required API key is missing.
 
 Validation rules:
 - `apiVendor` must be `openai` or `deepseek`.
 - `model` non-empty string, max 100 characters.
+- `effort` max 30 characters; when set it must be one of the efforts declared for
+  the provider/model in the catalog.
 - `name` non-empty, max 100 characters.
 - `prompt` max 10000 characters.
 
 ### Frontend
 
 Files and responsibilities:
-- `core/models/agent.ts` — `Agent` and `ProviderOption` interfaces.
+- `core/models/agent.ts` — `Agent`, `ProviderOption` and `ProviderModelOption`
+  interfaces plus `providerLabel()` and `effortLabel()` helpers.
 - `core/services/agent.service.ts` — `list()`, `create()`, `update()`, `delete()`,
   `getProviders()`.
 - `features/configuration/agents/agents.component.ts` (`agents-component`):
-  - Table/list of agents: name, provider badge, model, prompt preview.
+  - Table/list of agents: name, provider badge, model, effort badge, prompt preview.
   - Buttons: Add, Edit, Delete (delete asks for confirmation via Material dialog).
   - Loading state and empty state.
 - `features/configuration/agents/agent-form.component.ts`
   (`Agents - Configuration` dialog/form):
   - Fields: Name (required), Provider select (OpenAI/DeepSeek), Model select with
-    free-text option, Prompt textarea.
+    free-text option, Reasoning effort select, Prompt textarea.
+  - Provider → model → effort cascade: choosing a provider lists its models,
+    choosing a model lists the efforts it supports and preselects its
+    `defaultEffort`. Custom models offer every effort of the provider plus
+    "Provider default" (empty value).
+  - Client-side validation matching backend rules.
   - Client-side validation matching backend rules.
   - Saves via POST (create) or PUT (update).
   - Shows inline validation errors.

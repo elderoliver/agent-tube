@@ -43,11 +43,18 @@ def _require_key(vendor: str) -> str:
     return key
 
 
-def get_chat_model(vendor: str, model: str) -> Any:
-    """Return a LangChain chat model for the given provider/model."""
+def get_chat_model(vendor: str, model: str, effort: str = "") -> Any:
+    """Return a LangChain chat model for the given provider/model/effort.
+
+    ``effort`` is the reasoning effort saved on the agent (e.g. ``low``,
+    ``medium``, ``high``). An empty value leaves the provider default in place;
+    ``none`` disables reasoning (a no-op effort for OpenAI, ``thinking`` off for
+    DeepSeek).
+    """
     vendor = (vendor or "").lower()
     if vendor not in VENDORS:
         raise ApiError(400, "LLM_CONFIGURATION_ERROR", f"Unsupported provider: {vendor}")
+    effort = (effort or "").strip().lower()
 
     if vendor == "openai":
         api_key = _require_key("openai")
@@ -59,15 +66,22 @@ def get_chat_model(vendor: str, model: str) -> Any:
                 "LLM_CONFIGURATION_ERROR",
                 "langchain-openai is not installed.",
             ) from exc
-        return ChatOpenAI(model=model, api_key=api_key)
+        options: dict[str, Any] = {"reasoning_effort": effort} if effort else {}
+        return ChatOpenAI(model=model, api_key=api_key, **options)
 
     # deepseek: prefer the dedicated package, fall back to the OpenAI-compatible
     # endpoint when langchain-deepseek is unavailable.
     api_key = _require_key("deepseek")
+    deepseek_options: dict[str, Any] = {}
+    if effort == "none":
+        # DeepSeek toggles the thinking mode through the request body.
+        deepseek_options["extra_body"] = {"thinking": {"type": "disabled"}}
+    elif effort:
+        deepseek_options["reasoning_effort"] = effort
     try:
         from langchain_deepseek import ChatDeepSeek
 
-        return ChatDeepSeek(model=model, api_key=api_key)
+        return ChatDeepSeek(model=model, api_key=api_key, **deepseek_options)
     except ImportError:
         try:
             from langchain_openai import ChatOpenAI
@@ -77,7 +91,9 @@ def get_chat_model(vendor: str, model: str) -> Any:
                 "LLM_CONFIGURATION_ERROR",
                 "Neither langchain-deepseek nor langchain-openai is installed.",
             ) from exc
-        return ChatOpenAI(model=model, api_key=api_key, base_url=DEEPSEEK_BASE_URL)
+        return ChatOpenAI(
+            model=model, api_key=api_key, base_url=DEEPSEEK_BASE_URL, **deepseek_options
+        )
 
 
 def missing_prompt_variables(prompt: str) -> list[str]:
@@ -109,7 +125,11 @@ def build_agent(agent_record: dict, variables: dict[str, Any] | None = None) -> 
     """
     prompt_text = agent_record.get("prompt") or ""
     validate_agent_prompt(prompt_text)
-    model = get_chat_model(agent_record["api_vendor"], agent_record["model"])
+    model = get_chat_model(
+        agent_record["api_vendor"],
+        agent_record["model"],
+        agent_record.get("effort") or "",
+    )
     try:
         from langchain_core.prompts import ChatPromptTemplate
     except ImportError as exc:

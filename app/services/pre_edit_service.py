@@ -593,7 +593,9 @@ def generate_suggestion(
     """Invoke the saved agent, parse its JSON answer and persist the templates."""
     report = progress or (lambda message: None)
     agent = resolve_agent(conn, project)
-    report(f"Generating suggestions with {agent['name']} ({agent['model']})...")
+    effort = agent.get("effort") or ""
+    effort_label = f" / {effort}" if effort else ""
+    report(f"Generating suggestions with {agent['name']} ({agent['model']}{effort_label})...")
     project_id = int(project["id"])
     templates = _load_selected_templates(conn, project_id)
     variables = build_prompt_variables(project, transcript, templates)
@@ -611,6 +613,7 @@ def generate_suggestion(
         "agentName": agent.get("name") or "",
         "apiVendor": agent.get("api_vendor") or "",
         "model": agent.get("model") or "",
+        "effort": effort,
         "content": content,
         "templates": saved,
         "generatedAt": utc_now_iso(),

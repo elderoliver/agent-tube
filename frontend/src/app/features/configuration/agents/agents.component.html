@@ -58,6 +58,10 @@
               <mat-icon matChipAvatar aria-hidden="true">memory</mat-icon>
               {{ agent.model }}
             </mat-chip>
+            <mat-chip *ngIf="agent.effort">
+              <mat-icon matChipAvatar aria-hidden="true">psychology</mat-icon>
+              {{ effortLabel(agent.effort) }}
+            </mat-chip>
           </mat-chip-set>
         </mat-card-subtitle>
       </mat-card-header>

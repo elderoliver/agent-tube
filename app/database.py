@@ -448,6 +448,12 @@ _MIGRATION_012 = """
 ALTER TABLE tblTemplateResource ADD COLUMN time_ini TEXT;
 """
 
+_MIGRATION_013 = """
+-- Agents carry the reasoning effort requested from the provider (low / medium /
+-- high / ...). An empty string means "use the provider default".
+ALTER TABLE tblAgent ADD COLUMN effort TEXT NOT NULL DEFAULT '';
+"""
+
 MIGRATIONS: list[tuple[int, str]] = [
     (1, _MIGRATION_001),
     (2, _MIGRATION_002),
@@ -461,6 +467,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (10, _MIGRATION_010),
     (11, _MIGRATION_011),
     (12, _MIGRATION_012),
+    (13, _MIGRATION_013),
 ]
 
 

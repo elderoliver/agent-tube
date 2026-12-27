@@ -6,15 +6,23 @@ import sqlite3
 from app.utils import utc_now_iso
 
 # Columns that may be updated via the generic ``update`` helper.
-_UPDATABLE_COLUMNS = ["name", "api_vendor", "model", "prompt"]
+_UPDATABLE_COLUMNS = ["name", "api_vendor", "model", "effort", "prompt"]
 
 
-def create(conn: sqlite3.Connection, name: str, api_vendor: str, model: str, prompt: str, now: str) -> int:
+def create(
+    conn: sqlite3.Connection,
+    name: str,
+    api_vendor: str,
+    model: str,
+    effort: str,
+    prompt: str,
+    now: str,
+) -> int:
     """Insert a new agent row and return its id."""
     cur = conn.execute(
-        "INSERT INTO tblAgent (name, api_vendor, model, prompt, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (name, api_vendor, model, prompt, now, now),
+        "INSERT INTO tblAgent (name, api_vendor, model, effort, prompt, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (name, api_vendor, model, effort, prompt, now, now),
     )
     return cur.lastrowid
 

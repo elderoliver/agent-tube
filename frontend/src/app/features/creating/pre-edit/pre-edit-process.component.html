@@ -69,6 +69,7 @@
         <span *ngIf="suggestion.agentName">Agent: {{ suggestion.agentName }}</span>
         <span *ngIf="suggestion.apiVendor">{{ providerLabel(suggestion.apiVendor) }}</span>
         <span *ngIf="suggestion.model">Model: {{ suggestion.model }}</span>
+        <span *ngIf="suggestion.effort">Effort: {{ suggestion.effort }}</span>
         <span *ngIf="suggestion.generatedAt">
           Generated: {{ suggestion.generatedAt | date: 'short' }}
         </span>
