@@ -5,7 +5,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { Project, statusLabel, stepLabel } from '../../core/models/project';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -18,7 +17,6 @@ import { NotificationService } from '../../core/services/notification.service';
     MatProgressSpinnerModule,
     MatChipsModule,
     MatButtonModule,
-    MatIconModule,
   ],
   templateUrl: './recent-projects.component.html',
   styleUrls: ['./recent-projects.component.scss'],
