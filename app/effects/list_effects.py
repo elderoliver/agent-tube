@@ -56,6 +56,18 @@ EFFECTS: list[dict] = [
         ],
     },
     {
+        "name": "EFFECT_RESIZE",
+        "label": "Resize",
+        "description": "Scales the clip itself (its size, around its centre) from a start scale to an end scale over time: 1.0 is the original size, 1.2 is 20% bigger, 0.8 is 20% smaller. A duration of 0 spans the whole clip (a 6 s resource animates across those 6 s). Unlike Zoom, the image is never cropped or padded inside its frame - the clip really becomes bigger or smaller.",
+        "category": "visual",
+        "target": "video",
+        "parameters": [
+            _num("start_scale", "Start scale", "1.0", minimum=0.01),
+            _num("end_scale", "End scale", "1.2", minimum=0.01),
+            _num("duration", "Duration (s, 0 = whole clip)", "0", minimum=0),
+        ],
+    },
+    {
         "name": "EFFECT_SCROLL",
         "label": "Scroll",
         "description": "Pans the visible area from a start position to an end position (pixels).",

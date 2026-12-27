@@ -43,6 +43,7 @@ export const EFFECT_CATEGORY_ICONS: Record<string, string> = {
 /** Friendly icon per catalog effect, falling back to the category icon. */
 export const EFFECT_ICONS: Record<string, string> = {
   EFFECT_ZOOM: 'zoom_in',
+  EFFECT_RESIZE: 'aspect_ratio',
   EFFECT_SCROLL: 'open_with',
   EFFECT_BLACK_WHITE: 'contrast',
   EFFECT_LUMINOSITY_CONTRAST: 'brightness_6',

@@ -272,6 +272,21 @@ def _progress_logger_class():
 
 def _fit_clip_to_canvas(clip, canvas_w: int, canvas_h: int, duration: float, track: Callable):
     """Fit ``clip`` inside the canvas, padding with black when needed."""
+    from app.effects.moviepy_effects import size_at
+
+    if size_at(clip) is not None:
+        # A clip whose size changes over time (EFFECT_RESIZE) cannot be resized
+        # to the canvas without freezing its animation: composite it centred on
+        # a fixed canvas instead (growth is cropped, shrinkage shows black).
+        from moviepy import ColorClip, CompositeVideoClip
+
+        background = track(ColorClip(size=(canvas_w, canvas_h), color=(0, 0, 0), duration=duration))
+        padded = CompositeVideoClip(
+            [background, clip.with_position(("center", "center"))],
+            size=(canvas_w, canvas_h),
+            use_bgclip=True,
+        )
+        return track(padded)
     width, height = clip.size
     if (width, height) == (canvas_w, canvas_h):
         return clip
@@ -302,7 +317,7 @@ def _build_resource_clip(resource: dict, template: dict, timeline: dict, track: 
     from moviepy import AudioFileClip, ImageClip, VideoFileClip
 
     from app.effects.list_effects import get_effect, resolve_parameters
-    from app.effects.moviepy_effects import apply_effect
+    from app.effects.moviepy_effects import apply_effect, scale_proportionally, size_at
 
     rtype = (resource.get("type") or "").strip().upper()
     if rtype in _IMAGE_TYPES:
@@ -402,13 +417,34 @@ def _build_resource_clip(resource: dict, template: dict, timeline: dict, track: 
     box_w = min(canvas_w, target_w) if target_w else min(canvas_w, natural_w)
     box_h = min(canvas_h, target_h) if target_h else min(canvas_h, natural_h)
     new_w, new_h = _fit_size((natural_w, natural_h), box_w, box_h)
+    clip_size_at = size_at(clip)
     if (new_w, new_h) != (natural_w, natural_h):
-        clip = track(clip.resized(new_size=(new_w, new_h)))
+        if clip_size_at is None:
+            clip = track(clip.resized(new_size=(new_w, new_h)))
+        else:
+            # Keep the resize animation alive while fitting into the box.
+            clip = track(scale_proportionally(clip, new_w / float(natural_w)))
+            clip_size_at = size_at(clip)
     if opacity < 1.0:
         clip = clip.with_opacity(opacity)
     x = _resolve_axis(resource.get("position_x"), canvas_w, new_w, "x")
     y = _resolve_axis(resource.get("position_y"), canvas_h, new_h, "y")
-    clip = clip.with_start(start).with_position((x, y))
+    if clip_size_at is None:
+        clip = clip.with_start(start).with_position((x, y))
+    else:
+        # The clip grows/shrinks over time (EFFECT_RESIZE): keep the configured
+        # box centred so it scales from its centre instead of its top-left.
+        anchor_x = x + new_w / 2.0
+        anchor_y = y + new_h / 2.0
+
+        def _centered_position(t, position_size_at=clip_size_at, anchor=(anchor_x, anchor_y)):
+            width, height = position_size_at(t)
+            return (
+                int(round(anchor[0] - width / 2.0)),
+                int(round(anchor[1] - height / 2.0)),
+            )
+
+        clip = clip.with_start(start).with_position(_centered_position)
 
     for name, params in deferred:
         try:

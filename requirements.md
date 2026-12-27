@@ -418,6 +418,7 @@ parameters (`parameter_1` .. `parameter_4`).
 
 These effects are also available in the catalog and can be added by the user:
 
+- `EFFECT_RESIZE` → `vfx.Resize(scale_at)` with a callable scale (parameter 1: start scale, default 1.0; parameter 2: end scale, default 1.2; parameter 3: duration in seconds, default 0 = the whole clip duration); animates the clip's own dimensions (frames and mask) from start to end scale, e.g. `1.0` → `1.2` = 20% bigger or `1.0` → `0.8` = 20% smaller across a 6 s resource; the renderer keeps the clip centred on its configured box, so the image really grows/shrinks instead of being cropped inside a fixed frame like `EFFECT_ZOOM`
 - `EFFECT_MIRROR_X` → `vfx.MirrorX()`
 - `EFFECT_MIRROR_Y` → `vfx.MirrorY()`
 - `EFFECT_MARGIN` → `vfx.Margin(size)` (parameter 1: size)

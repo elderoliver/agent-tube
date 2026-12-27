@@ -142,6 +142,103 @@ class _ScrollEffect(Effect):
         return clip.transform(filter, keep_duration=True)
 
 
+class _ScaleEffect(Effect):
+    """Scales the clip itself from ``start_scale`` to ``end_scale`` over time.
+
+    Unlike :class:`_ZoomEffect` (which rescales the content and crops/pads it
+    back into a fixed frame), the clip's own dimensions change: frames and mask
+    are resized by ``start_scale`` at ``t=0`` and grow/shrink linearly to
+    ``end_scale`` over ``duration`` seconds. A ``duration`` of ``0`` spans the
+    whole clip, so a 6 s resource animates across those 6 s. The size stays at
+    ``end_scale`` once ``duration`` has elapsed.
+    """
+
+    def __init__(self, start_scale: float, end_scale: float, duration: float = 0.0):
+        self.start_scale = start_scale
+        self.end_scale = end_scale
+        self.duration = duration
+
+    def apply(self, clip):
+        base_w, base_h = clip.size
+        total = (
+            self.duration
+            if self.duration and self.duration > 0
+            else getattr(clip, "duration", None)
+        )
+        start_scale = max(0.01, float(self.start_scale))
+        end_scale = max(0.01, float(self.end_scale))
+
+        def scale_at(t):
+            if total and total > 0:
+                progress = min(1.0, max(0.0, t / total))
+            else:
+                progress = 1.0
+            return start_scale + (end_scale - start_scale) * progress
+
+        def size_at(t):
+            scale = scale_at(t)
+            return max(1, int(base_w * scale)), max(1, int(base_h * scale))
+
+        # MoviePy's callable Resize shrinks/grows frames + mask per frame and
+        # truncates the scaled size, which is mirrored by ``size_at``.
+        new_clip = clip.with_effects([vfx.Resize(scale_at)])
+        # Expose the time-varying size so the renderer can keep the clip
+        # anchored while it grows or shrinks (see ``size_at``).
+        new_clip.size_at = size_at
+        new_clip.has_constant_size = False
+        return new_clip
+
+
+def size_at(clip):
+    """Return the ``t -> (width, height)`` size function of a time-varying clip.
+
+    Effects that change the clip dimensions over time (``EFFECT_RESIZE``) attach
+    a ``size_at`` attribute to the returned clip. ``None`` means the clip has a
+    constant size.
+    """
+    return getattr(clip, "size_at", None)
+
+
+def scale_proportionally(clip, ratio: float):
+    """Scale every frame (and mask) by ``ratio`` relative to its own size.
+
+    ``vfx.Resize`` computes its target from the clip size at ``t=0``, which
+    would freeze a time-varying clip at a constant size. This keeps growing and
+    shrinking clips animating while fitting them into a box.
+    """
+    from PIL import Image
+
+    ratio = float(ratio)
+    if abs(ratio - 1.0) < 1e-6:
+        return clip
+
+    previous_size_at = size_at(clip)
+
+    def resize_array(frame, is_mask: bool):
+        height, width = frame.shape[:2]
+        new_size = (max(1, int(width * ratio)), max(1, int(height * ratio)))
+        if is_mask:
+            resized = Image.fromarray((frame * 255).astype("uint8")).resize(new_size, Image.LANCZOS)
+            return np.asarray(resized) / 255.0
+        resized = Image.fromarray(frame.astype("uint8")).resize(new_size, Image.LANCZOS)
+        return np.asarray(resized)
+
+    new_clip = clip.transform(
+        lambda get_frame, t: resize_array(get_frame(t), False), keep_duration=True
+    )
+    mask = getattr(clip, "mask", None)
+    if mask is not None:
+        new_clip.mask = mask.transform(
+            lambda get_frame, t: resize_array(get_frame(t), True), keep_duration=True
+        )
+    if previous_size_at is not None:
+        new_clip.size_at = lambda t: tuple(
+            max(1, int(value * ratio)) for value in previous_size_at(t)
+        )
+        new_clip.has_constant_size = False
+    return new_clip
+
+
 def _apply_black_white(clip, intensity: float):
     """Apply black & white, blending with the original for intensity < 100."""
     def blend(frame):
@@ -205,6 +302,10 @@ def apply_effect(clip, effect_name: str, params: list[str]):
     if name == "EFFECT_ZOOM":
         return clip.with_effects([
             _ZoomEffect(_to_float(values[0], 1.0), _to_float(values[1], 1.2), _to_float(values[2], 6))
+        ])
+    if name == "EFFECT_RESIZE":
+        return clip.with_effects([
+            _ScaleEffect(_to_float(values[0], 1.0), _to_float(values[1], 1.2), _to_float(values[2], 0))
         ])
     if name == "EFFECT_SCROLL":
         return clip.with_effects([
