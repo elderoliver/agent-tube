@@ -1,6 +1,7 @@
 """Video upload endpoints (Step 6)."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, UploadFile
@@ -12,6 +13,8 @@ from app.database import get_db
 from app.errors import ApiError
 from app.models.project import ProjectRead
 from app.services import media_service, storage_service
+
+logger = logging.getLogger("agenttube")
 
 router = APIRouter(prefix="/api/projects", tags=["upload"])
 
@@ -71,9 +74,20 @@ def upload_video(project_id: int, file: UploadFile = File(...), conn=Depends(get
 
     try:
         meta = media_service.extract_metadata(destination)
-    except Exception:
+    except ImportError as ex:
+        # A missing third-party dependency (e.g. MoviePy not installed in the
+        # interpreter running the API) is a server misconfiguration, not a bad file.
         destination.unlink(missing_ok=True)
-        raise ApiError(422, "UNREADABLE_VIDEO", "The uploaded file could not be read as a video.")
+        logger.error("Media engine unavailable while reading %s: %s", destination, ex)
+        raise ApiError(
+            500,
+            "MEDIA_ENGINE_UNAVAILABLE",
+            f"Media engine is not available in this environment: {ex}",
+        ) from ex
+    except Exception as ex:
+        destination.unlink(missing_ok=True)
+        logger.warning("Could not read uploaded video %s: %s", destination, ex)
+        raise ApiError(422, "UNREADABLE_VIDEO", "The uploaded file could not be read as a video.") from ex
 
     # Poster generation is best-effort; metadata extraction already succeeded.
     poster_path: str | None = None
