@@ -450,12 +450,33 @@ def _coerce_template_id(value) -> int | None:
         return None
 
 
-def _pop_matching_resource(resources: list[dict], type_: str) -> dict:
-    """Remove and return the first resource of ``type_`` (order preserved)."""
-    for index, resource in enumerate(resources):
-        if resource["type"] == type_:
-            return resources.pop(index)
-    return {}
+def _resource_matcher(source_resources: list[dict]) -> Callable[[str], dict]:
+    """Return a function that matches an entry type to a source template resource.
+
+    Source resources of each type are handed out in their original order. Once
+    every source resource of a type was used, matching starts over from the
+    first one: the editing agent applies the same template resources several
+    times (for example one IMAGE + PROMPT_IMAGE pair per person found in the
+    video), so a repeated entry keeps the source resource's static
+    configuration (``file_path``, size, position, sort order and effects)
+    instead of being created empty. Types the template does not define match
+    nothing (``{}``).
+    """
+    by_type: dict[str, list[dict]] = {}
+    for resource in source_resources:
+        type_ = str(resource.get("type") or "").strip().upper()
+        by_type.setdefault(type_, []).append(resource)
+    used: dict[str, int] = {}
+
+    def match(type_: str) -> dict:
+        candidates = by_type.get(type_) or []
+        if not candidates:
+            return {}
+        index = used.get(type_, 0)
+        used[type_] = index + 1
+        return candidates[index % len(candidates)]
+
+    return match
 
 
 def _normalize_effect_values(effect_name: str, params: list) -> list[str]:
@@ -656,6 +677,12 @@ def persist_generated_templates(
     SerpAPI: the first best result for the prompt is downloaded into the
     project's ``assets`` folder and stored on ``file_path``.
 
+    The agent may apply the resources of a template more than once (for example
+    one IMAGE + PROMPT_IMAGE pair per person found in the video). Entries are
+    matched to the source resources of the same type in order, starting over
+    once they run out, so every repeated entry keeps the source ``file_path``,
+    size, position, sort order and effects.
+
     Resource-level effects (``tblResourceEffects``) configured on the matched
     source resource are static configuration, just like its size, position and
     sort order, so they are copied to the generated resource
@@ -697,7 +724,7 @@ def persist_generated_templates(
             now,
         )
 
-        remaining = list(source.get("resources") or [])
+        match_resource = _resource_matcher(list(source.get("resources") or []))
         resources_saved: list[dict] = []
         for entry in item.get("resources") or []:
             if not isinstance(entry, dict):
@@ -705,7 +732,7 @@ def persist_generated_templates(
             type_ = str(entry.get("type") or "").strip().upper()
             if type_ not in RESOURCE_TYPES:
                 continue
-            matched = _pop_matching_resource(remaining, type_)
+            matched = match_resource(type_)
             action = entry.get("action")
             # Accept the documented camelCase key and, defensively, snake_case.
             raw_time_ini = entry.get("timeIni")
