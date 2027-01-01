@@ -81,6 +81,18 @@
         <div class="generated-card-header">
           <strong class="generated-name">{{ t.templateName }}</strong>
           <span class="generated-id">Template #{{ t.templateId }}</span>
+          <button
+            mat-icon-button
+            class="review-action review-action-danger"
+            color="warn"
+            type="button"
+            matTooltip="Remove template"
+            aria-label="Remove template"
+            [disabled]="isBusy(templateKey(t, 'delete'))"
+            (click)="removeTemplate(t)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
 
         <div class="generated-resources" *ngIf="t.resources?.length">
@@ -123,7 +135,20 @@
                 <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
               </div>
               <div class="resource-effects" *ngIf="r.effects?.length">
-                <span class="chip chip-effect" *ngFor="let e of r.effects">{{ e.effectName }}</span>
+                <span class="chip chip-effect" *ngFor="let e of r.effects">
+                  {{ e.effectName }}
+                  <button
+                    mat-icon-button
+                    class="chip-remove"
+                    type="button"
+                    [matTooltip]="'Remove effect ' + e.effectName"
+                    [attr.aria-label]="'Remove effect ' + e.effectName"
+                    [disabled]="isBusy(effectKey(r, e, 'delete'))"
+                    (click)="removeResourceEffect(r, e)"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </span>
               </div>
               <a
                 class="resource-file"
@@ -135,6 +160,79 @@
                 {{ isUrl(r.filePath) ? r.filePath : fileName(r) }}
               </a>
               <span class="resource-warning" *ngIf="r.warning">{{ r.warning }}</span>
+
+              <div class="resource-review">
+                <ng-container *ngIf="canEditPrompt(r)">
+                  <ng-container *ngIf="editingPromptId !== r.id; else promptEditor">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="startEditPrompt(r)"
+                    >
+                      <mat-icon>edit</mat-icon>
+                      Edit prompt
+                    </button>
+                    <button
+                      *ngIf="canRefresh(r)"
+                      mat-stroked-button
+                      color="primary"
+                      type="button"
+                      matTooltip="Search the prompt again for a new result"
+                      [disabled]="isBusy(resourceKey(r, 'refresh'))"
+                      (click)="refreshResource(r)"
+                    >
+                      <mat-icon>refresh</mat-icon>
+                      Refresh
+                    </button>
+                  </ng-container>
+                  <ng-template #promptEditor>
+                    <mat-form-field
+                      appearance="outline"
+                      class="prompt-field"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Search prompt</mat-label>
+                      <input
+                        matInput
+                        [value]="promptDraft"
+                        (input)="onPromptInput($event)"
+                        (keydown.enter)="savePrompt(r)"
+                        (keydown.escape)="cancelEditPrompt()"
+                      />
+                    </mat-form-field>
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="savePrompt(r)"
+                    >
+                      Save
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="cancelEditPrompt()"
+                    >
+                      Cancel
+                    </button>
+                  </ng-template>
+                </ng-container>
+                <button
+                  mat-icon-button
+                  class="review-action review-action-danger review-action-end"
+                  color="warn"
+                  type="button"
+                  matTooltip="Remove resource"
+                  aria-label="Remove resource"
+                  [disabled]="isBusy(resourceKey(r, 'delete'))"
+                  (click)="removeResource(r)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -143,6 +241,18 @@
           <div class="generated-effect" *ngFor="let e of t.effects">
             <span class="chip chip-effect">{{ e.effectName }}</span>
             <span class="effect-params" *ngIf="e.parameters?.length">{{ e.parameters.join(', ') }}</span>
+            <button
+              mat-icon-button
+              class="review-action review-action-danger"
+              color="warn"
+              type="button"
+              matTooltip="Remove effect"
+              [attr.aria-label]="'Remove effect ' + e.effectName"
+              [disabled]="isBusy(templateEffectKey(t, e, 'delete'))"
+              (click)="removeTemplateEffect(t, e)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Callable
 
+from app import database
 from app.dal import (
     agent_dal,
     effect_dal,
@@ -42,6 +43,11 @@ MessageCallback = Callable[[str], None]
 
 SUGGESTION_FILENAME = "suggestion.json"
 TRANSCRIPT_FILENAME = "transcript.txt"
+# SerpAPI results already used per generated resource (rotated on refresh).
+SERPAPI_HISTORY_FILENAME = "serpapi_history.json"
+
+# How many search results are tried before giving up on a download.
+_MAX_DOWNLOAD_ATTEMPTS = 3
 
 # Share of the job progress (0..100) consumed by the Whisper transcription;
 # the remaining progress is reserved for the LLM suggestion call.
@@ -264,11 +270,107 @@ def _suggestion_path(project_id: int) -> Path:
     return storage_service.transcripts_dir(project_id) / SUGGESTION_FILENAME
 
 
+def _effect_entry(effect: dict) -> dict:
+    """Return one applied effect row as the camelCase suggestion entry."""
+    values = [effect.get(f"parameter_{index}") for index in range(1, 5)]
+    return {
+        "id": effect.get("id"),
+        "effectName": (effect.get("effect_name") or "").strip().upper(),
+        "parameters": [value for value in values if value is not None],
+    }
+
+
+def _resource_effects(conn: sqlite3.Connection, resource_id: int) -> list[dict]:
+    if not template_dal.table_exists(conn, "tblResourceEffects"):
+        return []
+    return effect_dal.list_by(conn, "resource", resource_id)
+
+
+def _template_effects(conn: sqlite3.Connection, template_id: int) -> list[dict]:
+    if not template_dal.table_exists(conn, "tblTemplateEffects"):
+        return []
+    return effect_dal.list_by(conn, "template", template_id)
+
+
+def _generated_resource_entry(conn: sqlite3.Connection, row: dict) -> dict:
+    """Return a generated ``tblTemplateResource`` row as a suggestion resource.
+
+    The unresolved-prompt warning is not stored on the row: it is derived from
+    a prompt resource without a downloaded file, so refreshing the resource
+    clears it automatically.
+    """
+    type_ = (row.get("type") or "").strip().upper()
+    is_prompt = type_ in _PROMPT_RESOURCE_TYPES
+    prompt = (row.get("prompt") or None) if is_prompt else None
+    file_path = row.get("file_path")
+    warning: str | None = None
+    if is_prompt and prompt and not file_path:
+        kind = _PROMPT_TYPE_MEDIA_KIND.get(type_, type_).lower()
+        warning = f'No {kind} result was found for "{prompt}".'
+    return {
+        "id": row.get("id"),
+        "type": type_,
+        "action": prompt,
+        "prompt": prompt,
+        "filePath": file_path,
+        "timeIni": row.get("time_ini"),
+        "sizeX": row.get("size_x"),
+        "sizeY": row.get("size_y"),
+        "positionX": row.get("position_x"),
+        "positionY": row.get("position_y"),
+        "sortOrder": row.get("sort_order"),
+        "updatedAt": row.get("updated_at"),
+        "effects": [_effect_entry(e) for e in _resource_effects(conn, row["id"])],
+        "warning": warning,
+    }
+
+
+def _rebuild_templates(conn: sqlite3.Connection, stored: list) -> list[dict]:
+    """Rebuild the generated templates of a suggestion from the database rows.
+
+    ``suggestion.json`` keeps the record of the agent answer, while everything
+    the user edits during the review lives on ``tblTemplate`` and its resources
+    and effects. Reading those rows on every request keeps deleted resources,
+    updated prompts, refreshed media and removed effects in sync without
+    rewriting the file.
+    """
+    templates: list[dict] = []
+    for entry in stored if isinstance(stored, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        template_id = _coerce_template_id(entry.get("id"))
+        if template_id is None:
+            continue
+        row = template_dal.get_by_id(conn, template_id)
+        if row is None:
+            continue
+        templates.append(
+            {
+                "id": template_id,
+                "templateId": _coerce_template_id(entry.get("templateId")),
+                "templateName": row.get("name") or entry.get("templateName") or "",
+                "resources": [
+                    _generated_resource_entry(conn, resource)
+                    for resource in resource_dal.list_by_template(conn, template_id)
+                ],
+                "effects": [
+                    _effect_entry(e) for e in _template_effects(conn, template_id)
+                ],
+            }
+        )
+    return templates
+
+
 def read_suggestion(
     project_id: int,
     transcript: TranscriptRead | None = None,
+    conn: sqlite3.Connection | None = None,
 ) -> dict | None:
-    """Return the saved AI suggestion, or ``None`` when missing/stale."""
+    """Return the saved AI suggestion, or ``None`` when missing/stale.
+
+    The ``templates`` of the answer are rebuilt from the generated rows so the
+    review always shows the current state of the resources and effects.
+    """
     path = _suggestion_path(project_id)
     if not path.is_file():
         return None
@@ -284,10 +386,20 @@ def read_suggestion(
         return None
     if data.get("transcriptGeneratedAt") != current.generated_at:
         return None
+    own_conn: sqlite3.Connection | None = None
+    try:
+        if conn is None:
+            own_conn = database.connect()
+            conn = own_conn
+        data["templates"] = _rebuild_templates(conn, data.get("templates") or [])
+    finally:
+        if own_conn is not None:
+            own_conn.close()
     return data
 
 
-def _write_suggestion(project_id: int, record: dict) -> None:
+def _write_suggestion(project_id: int, **record) -> None:
+    """Write the suggestion record (camelCase keys) next to the transcript."""
     path = _suggestion_path(project_id)
     path.write_text(
         json.dumps(record, ensure_ascii=False, indent=2),
@@ -388,16 +500,105 @@ def _cleanup_generated_assets(conn: sqlite3.Connection, project_id: int) -> None
     """Delete media downloaded for the previous run of generated templates.
 
     Only files inside the project's own ``assets`` folder are removed; uploads
-    shared with the source templates are left on disk.
+    shared with the source templates are left on disk. The SerpAPI history of
+    the removed resources is dropped as well.
     """
     rows = conn.execute(
-        "SELECT r.file_path FROM tblTemplateResource r "
+        "SELECT r.id, r.file_path FROM tblTemplateResource r "
         "JOIN tblTemplate t ON t.id = r.template_id "
-        "WHERE t.project_id = ? AND r.file_path IS NOT NULL",
+        "WHERE t.project_id = ?",
         (project_id,),
     ).fetchall()
     for row in rows:
         storage_service.delete_project_asset_file(project_id, row["file_path"])
+        clear_serpapi_history(project_id, row["id"])
+
+
+# --- SerpAPI history ----------------------------------------------------------
+
+
+def _serpapi_history_path(project_id: int) -> Path:
+    return storage_service.project_dir(project_id) / SERPAPI_HISTORY_FILENAME
+
+
+def _load_serpapi_history(project_id: int) -> dict:
+    """Return ``{resourceId: [url, ...]}`` with the results used per resource."""
+    path = _serpapi_history_path(project_id)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001 - a corrupt file behaves as missing
+        logger.warning("Could not read SerpAPI history for project %s: %s", project_id, exc)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_serpapi_history(project_id: int, history: dict) -> None:
+    path = _serpapi_history_path(project_id)
+    path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def used_serpapi_urls(project_id: int, resource_id: int) -> list[str]:
+    """Return the SerpAPI result URLs already used for a generated resource.
+
+    Refreshing a prompt resource rotates to a result that was not used yet, so
+    the history of every generated resource is kept in the project folder.
+    """
+    urls = _load_serpapi_history(project_id).get(str(resource_id)) or []
+    return [str(url) for url in urls if url]
+
+
+def record_serpapi_url(project_id: int, resource_id: int, url: str | None) -> None:
+    """Remember that ``url`` was downloaded for ``resource_id`` (idempotent)."""
+    if not url:
+        return
+    history = _load_serpapi_history(project_id)
+    urls = [str(entry) for entry in (history.get(str(resource_id)) or []) if entry]
+    if url in urls:
+        return
+    urls.append(url)
+    history[str(resource_id)] = urls
+    _save_serpapi_history(project_id, history)
+
+
+def clear_serpapi_history(project_id: int, resource_id: int | None = None) -> None:
+    """Forget the SerpAPI results used by a resource (or by the whole project)."""
+    history = _load_serpapi_history(project_id)
+    if not history:
+        return
+    if resource_id is None:
+        history = {}
+    elif str(resource_id) in history:
+        history.pop(str(resource_id))
+    else:
+        return
+    _save_serpapi_history(project_id, history)
+
+
+def _download_result(
+    kind: str,
+    urls: list[str],
+    project_id: int,
+) -> tuple[str | None, str | None, str | None]:
+    """Download the first working URL into the project's ``assets`` folder.
+
+    Returns ``(url, file_path, error)``: ``url`` and ``file_path`` are ``None``
+    when no candidate could be downloaded, and ``error`` holds the message of
+    the last download failure (``None`` when there was nothing to try).
+    """
+    last_error: str | None = None
+    for url in urls[:_MAX_DOWNLOAD_ATTEMPTS]:
+        try:
+            path = serpapi_service.download(
+                url, storage_service.assets_dir(project_id), kind=kind
+            )
+        except ApiError as exc:
+            last_error = exc.message
+            logger.warning("Download failed for %s, trying next result: %s", url, exc.message)
+            continue
+        return url, path, None
+    return None, None, last_error
 
 
 def _resolve_prompt_resource(
@@ -411,7 +612,9 @@ def _resolve_prompt_resource(
     """Search ``prompt`` via SerpAPI, download the first result and store its path.
 
     Returns ``(file_path, warning)``. Failures are non-fatal: the resource keeps
-    an empty ``file_path`` and a warning message is returned for the UI.
+    an empty ``file_path`` and a warning message is returned for the UI. The URL
+    of the downloaded result is remembered in the project's SerpAPI history so
+    the resource can be refreshed with the next result.
     """
     kind = _PROMPT_TYPE_MEDIA_KIND.get(type_)
     if kind is None:
@@ -419,14 +622,16 @@ def _resolve_prompt_resource(
     notify = report or (lambda message: None)
     notify(f"Searching {kind.lower()} for \"{prompt}\"...")
     try:
-        path = serpapi_service.resolve_media(kind, prompt, storage_service.assets_dir(project_id))
+        urls = serpapi_service.search_media(kind, prompt)
     except ApiError as exc:
         logger.warning("Could not resolve %s resource %s: %s", type_, resource_id, exc.message)
         return None, exc.message
+    url, path, error = _download_result(kind, urls, project_id)
     if path is None:
-        message = f"No {kind.lower()} result was found for \"{prompt}\"."
+        message = error or f"No {kind.lower()} result was found for \"{prompt}\"."
         logger.warning("Could not resolve %s resource %s: %s", type_, resource_id, message)
         return None, message
+    record_serpapi_url(project_id, resource_id, url)
     row = resource_dal.update(conn, resource_id, {"file_path": path})
     return (row["file_path"] if row else path), None
 
@@ -584,6 +789,109 @@ def persist_generated_templates(
     return saved
 
 
+# --- Review edits (refresh / remove) ------------------------------------------
+
+
+def _generated_project_id(conn: sqlite3.Connection, template_id: int) -> int | None:
+    """Return the project id when ``template_id`` is a generated project template."""
+    template = template_dal.get_by_id(conn, template_id)
+    if template is None:
+        return None
+    project_id = template.get("project_id")
+    return int(project_id) if project_id is not None else None
+
+
+def _rotation_candidates(urls: list[str], used: list[str]) -> list[str]:
+    """Order ``urls`` so results not used yet are tried first."""
+    fresh = [url for url in urls if url not in used]
+    stale = [url for url in urls if url in used]
+    return fresh + stale
+
+
+def refresh_prompt_resource(conn: sqlite3.Connection, resource_id: int) -> dict:
+    """Search the prompt of a generated resource again and download the next result.
+
+    The previously downloaded file is replaced by the new result; the URL of
+    every used result is kept in the project's SerpAPI history so refreshing
+    rotates through the search results instead of showing the same one again.
+    Files shared with the source template (uploads stored under the library
+    assets folder) are never removed. Returns the updated resource row.
+    """
+    row = resource_dal.get_by_id(conn, resource_id)
+    if row is None:
+        raise ApiError(404, "RESOURCE_NOT_FOUND", "Resource not found.")
+    project_id = _generated_project_id(conn, row["template_id"])
+    if project_id is None:
+        raise ApiError(
+            400,
+            "RESOURCE_NOT_GENERATED",
+            "Only resources of the generated project templates can be refreshed.",
+        )
+    kind = _PROMPT_TYPE_MEDIA_KIND.get(row["type"])
+    prompt = (row.get("prompt") or "").strip()
+    if kind is None or not prompt:
+        raise ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Only prompt resources with a prompt can be refreshed.",
+        )
+    urls = serpapi_service.search_media(kind, prompt)
+    candidates = _rotation_candidates(urls, used_serpapi_urls(project_id, resource_id))
+    if not candidates:
+        raise ApiError(
+            502,
+            "SERPAPI_NO_RESULTS",
+            f"No {kind.lower()} result was found for \"{prompt}\".",
+        )
+    url, path, error = _download_result(kind, candidates, project_id)
+    if path is None:
+        raise ApiError(
+            502,
+            "DOWNLOAD_ERROR",
+            error or f"Could not download a {kind.lower()} result for \"{prompt}\".",
+        )
+    record_serpapi_url(project_id, resource_id, url)
+    previous = row.get("file_path")
+    if previous and previous != path:
+        storage_service.delete_project_asset_file(project_id, previous)
+    updated = resource_dal.update(conn, resource_id, {"file_path": path})
+    return updated or row
+
+
+def delete_generated_resource(conn: sqlite3.Connection, resource_id: int) -> bool:
+    """Remove a generated resource with its downloaded asset and SerpAPI history.
+
+    Files shared with the source template (uploads under the library assets
+    folder) are left on disk. Returns ``False`` when the resource does not
+    belong to a generated project template, so the caller can fall back to the
+    library resource deletion.
+    """
+    row = resource_dal.get_by_id(conn, resource_id)
+    if row is None:
+        return False
+    project_id = _generated_project_id(conn, row["template_id"])
+    if project_id is None:
+        return False
+    storage_service.delete_project_asset_file(project_id, row["file_path"])
+    clear_serpapi_history(project_id, resource_id)
+    return resource_dal.delete(conn, resource_id)
+
+
+def delete_generated_template(conn: sqlite3.Connection, template_id: int) -> bool:
+    """Remove a generated template with its downloaded assets and SerpAPI history.
+
+    Returns ``False`` when the template is not a generated project template, so
+    the caller can fall back to the library template deletion.
+    """
+    project_id = _generated_project_id(conn, template_id)
+    if project_id is None:
+        return False
+    for resource in resource_dal.list_by_template(conn, template_id):
+        storage_service.delete_project_asset_file(project_id, resource["file_path"])
+        clear_serpapi_history(project_id, resource["id"])
+    return template_dal.delete(conn, template_id)
+
+
 def generate_suggestion(
     conn: sqlite3.Connection,
     project: dict,
@@ -619,7 +927,7 @@ def generate_suggestion(
         "generatedAt": utc_now_iso(),
         "transcriptGeneratedAt": transcript.generated_at if transcript is not None else "",
     }
-    _write_suggestion(project_id, record)
+    _write_suggestion(project_id, **record)
     return record
 
 

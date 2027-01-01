@@ -23,6 +23,18 @@ export class ResourceService {
     return this.api.putMultipart<TemplateResource>(`/resources/${id}`, formData, onProgress);
   }
 
+  /** Updates only the search prompt of a resource (used by the pre-edit review). */
+  updatePrompt(id: number, prompt: string): Observable<TemplateResource> {
+    const formData = new FormData();
+    formData.append('prompt', prompt);
+    return this.api.putMultipart<TemplateResource>(`/resources/${id}`, formData);
+  }
+
+  /** Searches the prompt of a generated resource again for a new SerpAPI result. */
+  refresh(id: number): Observable<TemplateResource> {
+    return this.api.post<TemplateResource>(`/resources/${id}/refresh`);
+  }
+
   delete(id: number): Observable<null> {
     return this.api.delete<null>(`/resources/${id}`);
   }

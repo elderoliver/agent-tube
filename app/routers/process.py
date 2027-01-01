@@ -85,7 +85,7 @@ def start_pre_edit(
 
     existing = transcription_service.read_transcript(project_id)
     if existing is not None and existing.mode == transcription_mode:
-        suggestion = pre_edit_service.read_suggestion(project_id, existing)
+        suggestion = pre_edit_service.read_suggestion(project_id, existing, conn=conn)
         if suggestion is not None:
             if latest is not None and latest["status"] == "SUCCESS":
                 job = latest
@@ -153,5 +153,5 @@ def get_pre_edit_transcript(project_id: int, conn: sqlite3.Connection = Depends(
 def get_pre_edit_suggestion(project_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """Return the saved AI suggestion for the current transcript, or ``null``."""
     _project_or_404(conn, project_id)
-    suggestion = pre_edit_service.read_suggestion(project_id)
+    suggestion = pre_edit_service.read_suggestion(project_id, conn=conn)
     return {"data": suggestion}

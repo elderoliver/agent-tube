@@ -1,22 +1,45 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
-import { isUrl } from '../../../core/models/resource';
-import { GeneratedTemplateResource, PreEditSuggestion } from '../../../core/models/suggestion';
+import { isPromptType, isUrl } from '../../../core/models/resource';
+import {
+  GeneratedTemplate,
+  GeneratedTemplateEffect,
+  GeneratedTemplateResource,
+  PreEditSuggestion,
+} from '../../../core/models/suggestion';
 import { Transcript, TranscriptSegment, TranscriptWord } from '../../../core/models/transcript';
 import { providerLabel } from '../../../core/models/agent';
+import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProcessService } from '../../../core/services/process.service';
+import { ResourceService } from '../../../core/services/resource.service';
+import { TemplateService } from '../../../core/services/template.service';
 
 const POLL_INTERVAL_MS = 2000;
 
 @Component({
   selector: 'pre-edit-process-component',
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+  ],
   templateUrl: './pre-edit-process.component.html',
   styleUrls: ['./pre-edit-process.component.scss'],
 })
@@ -32,14 +55,24 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
   wordLines: TranscriptWord[] = [];
   starting = false;
   error: string | null = null;
+  /** Resource whose prompt is currently edited inline during the review. */
+  editingPromptId: number | null = null;
+  /** Value of the inline prompt editor. */
+  promptDraft = '';
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
   /** Resource ids whose preview failed to load (shows the placeholder instead). */
   private failedPreviews = new Set<number>();
+  /** Keys of in-flight review edits (used to disable their buttons). */
+  private pending = new Set<string>();
 
   constructor(
     private processService: ProcessService,
+    private resourceService: ResourceService,
+    private templateService: TemplateService,
+    private effectsService: EffectsService,
+    private dialog: MatDialog,
     private notifications: NotificationService,
   ) {}
 
@@ -94,6 +127,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.suggestionError = null;
     this.wordLines = [];
     this.failedPreviews.clear();
+    this.cancelEditPrompt();
     this.processService.startPreEdit(this.project.id).subscribe({
       next: () => {
         if (this.destroyed) {
@@ -274,6 +308,210 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     if (resource.id != null) {
       this.failedPreviews.add(resource.id);
     }
+  }
+
+  /** True when the resource prompt can be edited and searched again. */
+  canEditPrompt(resource: GeneratedTemplateResource): boolean {
+    return resource.id != null && isPromptType(resource.type);
+  }
+
+  /** True when the prompt of the resource can be searched again. */
+  canRefresh(resource: GeneratedTemplateResource): boolean {
+    return this.canEditPrompt(resource) && !!resource.prompt;
+  }
+
+  /** True while the review action identified by `key` is still running. */
+  isBusy(key: string): boolean {
+    return this.pending.has(key);
+  }
+
+  resourceKey(resource: GeneratedTemplateResource, action: string): string {
+    return `resource-${resource.id}-${action}`;
+  }
+
+  templateKey(template: GeneratedTemplate, action: string): string {
+    return `template-${template.id}-${action}`;
+  }
+
+  effectKey(resource: GeneratedTemplateResource, effect: GeneratedTemplateEffect, action: string): string {
+    return `resource-${resource.id}-effect-${effect.id ?? effect.effectName}-${action}`;
+  }
+
+  templateEffectKey(template: GeneratedTemplate, effect: GeneratedTemplateEffect, action: string): string {
+    return `template-${template.id}-effect-${effect.id ?? effect.effectName}-${action}`;
+  }
+
+  /** Opens the inline prompt editor seeded with the current prompt. */
+  startEditPrompt(resource: GeneratedTemplateResource): void {
+    if (resource.id == null) {
+      return;
+    }
+    this.editingPromptId = resource.id;
+    this.promptDraft = resource.prompt ?? '';
+  }
+
+  cancelEditPrompt(): void {
+    this.editingPromptId = null;
+    this.promptDraft = '';
+  }
+
+  onPromptInput(event: Event): void {
+    this.promptDraft = (event.target as HTMLInputElement).value;
+  }
+
+  /** Saves the edited prompt; the backend drops the previous search result. */
+  savePrompt(resource: GeneratedTemplateResource): void {
+    if (resource.id == null) {
+      return;
+    }
+    const prompt = this.promptDraft.trim();
+    if (!prompt) {
+      this.notifications.error('The prompt cannot be empty.');
+      return;
+    }
+    if (prompt === (resource.prompt ?? '').trim()) {
+      this.cancelEditPrompt();
+      return;
+    }
+    const key = this.resourceKey(resource, 'prompt');
+    this.mutate(
+      key,
+      this.resourceService.updatePrompt(resource.id, prompt),
+      // Saving a prompt drops the previous search result, so the resource has
+      // to be refreshed to fetch media for the new prompt.
+      'Prompt updated — press Refresh to search it again',
+      () => this.cancelEditPrompt(),
+    );
+  }
+
+  /** Searches the prompt again and downloads a fresh SerpAPI result. */
+  refreshResource(resource: GeneratedTemplateResource): void {
+    if (resource.id == null) {
+      return;
+    }
+    const id = resource.id;
+    this.mutate(
+      this.resourceKey(resource, 'refresh'),
+      this.resourceService.refresh(id),
+      'Resource refreshed',
+      () => {
+        this.failedPreviews.delete(id);
+      },
+    );
+  }
+
+  removeResource(resource: GeneratedTemplateResource): void {
+    if (resource.id == null) {
+      return;
+    }
+    this.confirmRemove(
+      'Remove resource',
+      `Delete the generated resource "${resource.prompt || this.fileName(resource)}"? Its effects are removed as well.`,
+      'Remove',
+      this.resourceService.delete(resource.id),
+      this.resourceKey(resource, 'delete'),
+      'Resource removed',
+    );
+  }
+
+  removeTemplate(template: GeneratedTemplate): void {
+    this.confirmRemove(
+      'Remove template',
+      `Delete the generated template "${template.templateName}" with all of its resources and effects?`,
+      'Remove',
+      this.templateService.delete(template.id),
+      this.templateKey(template, 'delete'),
+      'Template removed',
+    );
+  }
+
+  removeResourceEffect(
+    resource: GeneratedTemplateResource,
+    effect: GeneratedTemplateEffect,
+  ): void {
+    if (resource.id == null || effect.id == null) {
+      return;
+    }
+    this.confirmRemove(
+      'Remove effect',
+      `Remove the effect "${effect.effectName}" from this resource?`,
+      'Remove',
+      this.effectsService.removeResourceEffect(resource.id, effect.id),
+      this.effectKey(resource, effect, 'delete'),
+      'Effect removed',
+    );
+  }
+
+  removeTemplateEffect(template: GeneratedTemplate, effect: GeneratedTemplateEffect): void {
+    if (effect.id == null) {
+      return;
+    }
+    this.confirmRemove(
+      'Remove effect',
+      `Remove the effect "${effect.effectName}" from the template "${template.templateName}"?`,
+      'Remove',
+      this.effectsService.removeTemplateEffect(template.id, effect.id),
+      this.templateEffectKey(template, effect, 'delete'),
+      'Effect removed',
+    );
+  }
+
+  /** Asks for confirmation before running a destructive review action. */
+  private confirmRemove(
+    title: string,
+    message: string,
+    confirmLabel: string,
+    request: Observable<unknown>,
+    key: string,
+    success: string,
+  ): void {
+    if (this.pending.has(key)) {
+      return;
+    }
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      data: { title, message, confirmLabel },
+    });
+    ref.afterClosed().subscribe((confirmed) => {
+      if (!confirmed || this.destroyed) {
+        return;
+      }
+      this.mutate(key, request, success);
+    });
+  }
+
+  /**
+   * Runs a review edit and reloads the suggestion afterwards, because the
+   * backend derives it from the stored rows on every request.
+   */
+  private mutate(
+    key: string,
+    request: Observable<unknown>,
+    success: string,
+    after?: () => void,
+  ): void {
+    if (this.pending.has(key)) {
+      return;
+    }
+    this.pending.add(key);
+    request.subscribe({
+      next: () => {
+        this.pending.delete(key);
+        if (this.destroyed) {
+          return;
+        }
+        after?.();
+        this.notifications.success(success);
+        this.loadSuggestion();
+      },
+      error: (err) => {
+        this.pending.delete(key);
+        if (this.destroyed) {
+          return;
+        }
+        this.notifications.error(err.message);
+      },
+    });
   }
 
   /**

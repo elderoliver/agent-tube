@@ -14,7 +14,7 @@ from app.errors import ApiError
 from app.models.effect import EffectRead
 from app.models.resource import RESOURCE_TYPES, ResourceRead
 from app.models.template import TemplateCreate, TemplateRead, TemplateSummary, TemplateUpdate
-from app.services import storage_service
+from app.services import pre_edit_service, storage_service
 from app.utils import normalize_time_ini, utc_now_iso
 
 router = APIRouter(prefix="/api", tags=["templates"])
@@ -231,7 +231,10 @@ def update_template(template_id: int, payload: TemplateUpdate, conn=Depends(get_
 @router.delete("/templates/{template_id}", status_code=204)
 def delete_template(template_id: int, conn=Depends(get_db)):
     _template_or_404(conn, template_id)
-    template_dal.delete(conn, template_id)
+    # Generated project templates only own downloaded assets; uploads shared
+    # with the library template stay on disk.
+    if not pre_edit_service.delete_generated_template(conn, template_id):
+        template_dal.delete(conn, template_id)
     return Response(status_code=204)
 
 
@@ -402,11 +405,21 @@ def update_resource(
     return {"data": ResourceRead.model_validate(row).model_dump(by_alias=True)}
 
 
+@router.post("/resources/{resource_id}/refresh")
+def refresh_resource(resource_id: int, conn=Depends(get_db)) -> dict:
+    """Search the prompt of a generated resource again for a new media result."""
+    row = pre_edit_service.refresh_prompt_resource(conn, resource_id)
+    return {"data": _resource_read(conn, row).model_dump(by_alias=True)}
+
+
 @router.delete("/resources/{resource_id}", status_code=204)
 def delete_resource(resource_id: int, conn=Depends(get_db)):
     row = _resource_or_404(conn, resource_id)
-    storage_service.delete_template_resource_file(row["file_path"])
-    resource_dal.delete(conn, resource_id)
+    # Generated project resources own their downloaded asset; uploads shared with
+    # the library template are never deleted with the resource.
+    if not pre_edit_service.delete_generated_resource(conn, resource_id):
+        storage_service.delete_template_resource_file(row["file_path"])
+        resource_dal.delete(conn, resource_id)
     return Response(status_code=204)
 
 

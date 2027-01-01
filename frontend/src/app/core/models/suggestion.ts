@@ -13,6 +13,13 @@ export interface GeneratedTemplateResource {
   filePath?: string | null;
   /** Video timestamp where the resource starts appearing (`MM:SS`, e.g. `"01:35"`). */
   timeIni?: string | null;
+  /** Size and position copied from the library template resource. */
+  sizeX?: number | null;
+  sizeY?: number | null;
+  positionX?: number | null;
+  positionY?: number | null;
+  /** Explicit ordering of the resource inside the generated template. */
+  sortOrder?: number | null;
   /** Resource-level effects copied from the library template resource. */
   effects?: GeneratedTemplateEffect[];
   /** Last update timestamp of the resource (used to cache-bust file previews). */
@@ -23,6 +30,8 @@ export interface GeneratedTemplateResource {
 
 /** An effect filled in by the agent for a generated template. */
 export interface GeneratedTemplateEffect {
+  /** Row id of the applied effect, used to remove it during the review. */
+  id?: number;
   effectName: string;
   parameters: string[];
 }
