@@ -1,12 +1,14 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
@@ -38,6 +40,7 @@ const POLL_INTERVAL_MS = 2000;
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    MatProgressSpinnerModule,
     MatTooltipModule,
   ],
   templateUrl: './pre-edit-process.component.html',
@@ -54,6 +57,8 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
   /** Flattened word-level lines used when the transcript mode is `word`. */
   wordLines: TranscriptWord[] = [];
   starting = false;
+  /** True while the state of an earlier pre-editing run is being restored. */
+  resuming = true;
   error: string | null = null;
   /** Resource whose prompt is currently edited inline during the review. */
   editingPromptId: number | null = null;
@@ -77,7 +82,8 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.start();
+    // Opening the step never starts the process: only `start()` (the button) does.
+    this.resume();
   }
 
   ngOnDestroy(): void {
@@ -87,6 +93,25 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
 
   get running(): boolean {
     return this.job?.status === 'PENDING' || this.job?.status === 'RUNNING';
+  }
+
+  /** True when the pre-editing result is complete (transcript and suggestion). */
+  get hasResult(): boolean {
+    return !!this.transcript && !!this.suggestion;
+  }
+
+  /**
+   * True when the process settings were never saved for this project. The
+   * pre-editing process cannot start before they exist.
+   */
+  get settingsMissing(): boolean {
+    const status = this.project?.status || '';
+    return !status || status === 'CREATED' || status === 'UPLOADED';
+  }
+
+  /** True when nothing was pre-edited yet: the user has to start the process. */
+  get canStart(): boolean {
+    return !this.resuming && !this.running && !this.starting && !this.hasResult && !this.error;
   }
 
   get progress(): number {
@@ -114,12 +139,91 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     return this.transcriptLineCount > 0;
   }
 
+  /**
+   * Restores the state of an earlier pre-editing run without starting a new one.
+   *
+   * A running job is polled again, a finished one always shows its saved
+   * transcript and AI suggestions, and a project without any pre-editing job
+   * stays in the idle state with the "Start pre-editing" button.
+   */
+  private resume(): void {
+    const project = this.project;
+    if (!project) {
+      this.resuming = false;
+      return;
+    }
+    this.resuming = true;
+    this.processService.getPreEditStatus(project.id).subscribe({
+      next: (job) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.resuming = false;
+        this.job = job;
+        if (job.status === 'PENDING' || job.status === 'RUNNING') {
+          this.poll();
+        } else if (job.status === 'SUCCESS') {
+          this.stopPolling();
+          this.loadTranscript();
+          this.loadSuggestion();
+        } else if (job.status === 'ERROR') {
+          // An earlier run may have finished before the last one failed: its
+          // transcript and suggestions are still shown when they exist.
+          this.stopPolling();
+          this.loadResult(job.error || 'Pre-editing analysis failed.');
+        }
+      },
+      error: (err) => {
+        if (this.destroyed) {
+          return;
+        }
+        this.resuming = false;
+        // No pre-editing has been started for this project yet. A transcript
+        // or suggestion may still be stored from an earlier run: show it
+        // instead of the start card.
+        if (err.code === 'JOB_NOT_FOUND') {
+          this.loadResult(null);
+          return;
+        }
+        this.fail(err.message);
+      },
+    });
+  }
+
+  /**
+   * Loads the saved transcript and AI suggestion. When `errorMessage` is given
+   * and nothing was saved, the error is displayed instead.
+   */
+  private loadResult(errorMessage: string | null): void {
+    const project = this.project;
+    if (!project) {
+      return;
+    }
+    forkJoin({
+      transcript: this.processService.getTranscript(project.id).pipe(catchError(() => of(null))),
+      suggestion: this.processService.getSuggestion(project.id).pipe(catchError(() => of(null))),
+    }).subscribe(({ transcript: savedTranscript, suggestion: savedSuggestion }) => {
+      if (this.destroyed) {
+        return;
+      }
+      this.transcript = savedTranscript;
+      this.wordLines = this.buildWordLines(savedTranscript);
+      this.suggestion = savedSuggestion;
+      this.suggestionError = null;
+      this.failedPreviews.clear();
+      if (errorMessage && !savedTranscript && !savedSuggestion) {
+        this.fail(errorMessage);
+      }
+    });
+  }
+
   /** Starts (or resumes) the transcription job and begins polling its status. */
   start(): void {
     if (!this.project || this.starting) {
       return;
     }
     this.starting = true;
+    this.resuming = false;
     this.error = null;
     this.job = null;
     this.transcript = null;

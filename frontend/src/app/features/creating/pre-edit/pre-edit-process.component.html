@@ -25,6 +25,39 @@
     </button>
   </div>
 
+  <div class="resume-state" *ngIf="resuming">
+    <mat-spinner diameter="28"></mat-spinner>
+    <span>Checking the last pre-editing run…</span>
+  </div>
+
+  <div class="start-card" *ngIf="canStart">
+    <mat-icon class="start-icon">auto_awesome</mat-icon>
+    <div class="start-body">
+      <h3>{{ settingsMissing ? 'Save the process settings first' : 'Ready to pre-edit' }}</h3>
+      <p *ngIf="settingsMissing">
+        The pre-editing process needs the process settings of
+        <strong>{{ project?.name || 'your project' }}</strong
+        >. Save them in the "Process Settings" step and come back to start the pre-editing.
+      </p>
+      <p *ngIf="!settingsMissing">
+        The pre-editing process does not start by itself. Use the button below to transcribe
+        <strong>{{ project?.name || 'your project' }}</strong> with Whisper and ask the saved AI
+        agent for editing suggestions. When it was already run, its transcript and generated
+        templates are shown right away.
+      </p>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="settingsMissing"
+      (click)="start()"
+    >
+      <mat-icon>play_arrow</mat-icon>
+      Start pre-editing
+    </button>
+  </div>
+
   <ng-container *ngIf="transcript">
     <div class="transcript-header">
       <h3>Video Transcription</h3>

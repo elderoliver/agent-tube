@@ -70,6 +70,57 @@
   margin: 0;
 }
 
+.resume-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 20px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.start-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-sm);
+  padding: 18px 16px;
+  margin-bottom: 20px;
+}
+
+.start-icon {
+  color: var(--app-primary);
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.start-body {
+  flex: 1 1 260px;
+}
+
+.start-body h3 {
+  margin: 0 0 6px;
+  color: var(--app-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.start-body p {
+  margin: 0;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.start-body strong {
+  color: var(--app-text);
+  font-weight: 500;
+}
+
 .transcript-header {
   margin-bottom: 12px;
 }

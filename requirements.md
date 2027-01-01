@@ -1678,6 +1678,11 @@ Files and responsibilities:
   - `reviewPreEdit(projectId, items)`
   - `applyPreEdit(projectId)`
 - `features/creating/pre-edit/pre-edit-process.component.ts`:
+  - Opening the step only restores the state of the last run; the pre-editing
+    process is started explicitly with the "Start pre-editing" button (no
+    auto-start). A finished run always shows its saved transcript and AI
+    suggestions again, whatever the project status is, and a project without
+    saved process settings shows a hint instead of an error.
   - "Start Pre-Editing" button.
   - Progress phases: "Transcribing audio", "Generating suggestions",
     "Validating plan".

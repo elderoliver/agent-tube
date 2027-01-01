@@ -19,13 +19,20 @@ ANALYSIS_JOB_TYPE = "PRE_EDIT_ANALYSIS"
 # Granularity used by the pre-editing process: timestamp every word.
 PRE_EDIT_TRANSCRIPTION_MODE = transcription_service.MODE_WORD
 
-# Pre-editing can only start once the process settings have been saved.
+# Pre-editing can only start once the process settings have been saved. The
+# later statuses keep those settings, so a project that already rendered or
+# finished can run the pre-editing process again (and keep showing its result).
 _STARTABLE_STATUSES = {
     "SETTINGS_SAVED",
     "PRE_EDIT_ANALYZING",
     "PRE_EDIT_REVIEW",
     "PRE_EDIT_RENDERING",
     "PRE_EDIT_DONE",
+    "EDIT_ANALYZING",
+    "EDIT_REVIEW",
+    "EDIT_RENDERING",
+    "EDIT_DONE",
+    "DONE",
 }
 
 
