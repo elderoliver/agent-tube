@@ -159,6 +159,10 @@
               <ng-template #noPreview>
                 <mat-icon class="resource-preview-icon">{{ placeholderIcon(r.type) }}</mat-icon>
               </ng-template>
+              <!-- Loader shown while the media of the prompt is being searched. -->
+              <div class="resource-preview-loader" *ngIf="isSearching(r)">
+                <mat-spinner diameter="22"></mat-spinner>
+              </div>
             </div>
 
             <div class="resource-body">
@@ -166,6 +170,10 @@
                 <span class="chip chip-type">{{ r.type }}</span>
                 <span class="chip chip-time" *ngIf="r.timeIni">{{ r.timeIni }}</span>
                 <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
+              </div>
+              <div class="resource-searching" *ngIf="isSearching(r)">
+                <mat-spinner diameter="14" class="resource-searching-spinner"></mat-spinner>
+                <span>Searching {{ searchingLabel(r) }}…</span>
               </div>
               <div class="resource-effects" *ngIf="r.effects?.length">
                 <span class="chip chip-effect" *ngFor="let e of r.effects">
@@ -192,7 +200,9 @@
               >
                 {{ isUrl(r.filePath) ? r.filePath : fileName(r) }}
               </a>
-              <span class="resource-warning" *ngIf="r.warning">{{ r.warning }}</span>
+              <span class="resource-warning" *ngIf="r.warning && !isSearching(r)">{{
+                r.warning
+              }}</span>
 
               <div class="resource-review">
                 <ng-container *ngIf="canEditPrompt(r)">
@@ -215,7 +225,12 @@
                       [disabled]="isBusy(resourceKey(r, 'refresh'))"
                       (click)="refreshResource(r)"
                     >
-                      <mat-icon>refresh</mat-icon>
+                      <mat-spinner
+                        *ngIf="isBusy(resourceKey(r, 'refresh'))"
+                        diameter="18"
+                        class="button-spinner"
+                      ></mat-spinner>
+                      <mat-icon *ngIf="!isBusy(resourceKey(r, 'refresh'))">refresh</mat-icon>
                       Refresh
                     </button>
                   </ng-container>
@@ -229,6 +244,7 @@
                       <input
                         matInput
                         [value]="promptDraft"
+                        [disabled]="isBusy(resourceKey(r, 'prompt'))"
                         (input)="onPromptInput($event)"
                         (keydown.enter)="savePrompt(r)"
                         (keydown.escape)="cancelEditPrompt()"
@@ -241,7 +257,13 @@
                       [disabled]="isBusy(resourceKey(r, 'prompt'))"
                       (click)="savePrompt(r)"
                     >
-                      Save
+                      <mat-spinner
+                        *ngIf="isBusy(resourceKey(r, 'prompt'))"
+                        diameter="18"
+                        class="button-spinner button-spinner-on-primary"
+                      ></mat-spinner>
+                      <mat-icon *ngIf="!isBusy(resourceKey(r, 'prompt'))">search</mat-icon>
+                      {{ isBusy(resourceKey(r, 'prompt')) ? 'Searching…' : 'Save & search' }}
                     </button>
                     <button
                       mat-button

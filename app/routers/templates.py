@@ -396,12 +396,31 @@ def update_resource(
         # Clearing the URL field resets a URL-backed file path to NULL.
         fields["file_path"] = None
 
-    if type_ in _PROMPT_TYPES and "file_path" not in fields and current["file_path"]:
-        # Prompt resources never keep a file path.
+    was_prompt = current["type"] in _PROMPT_TYPES
+    if (
+        type_ in _PROMPT_TYPES
+        and not was_prompt
+        and "file_path" not in fields
+        and current["file_path"]
+    ):
+        # A resource converted to a prompt type drops its upload/URL. Prompt
+        # resources own no upload, but a generated one keeps the media that was
+        # downloaded for its prompt, so unrelated edits must not clear it.
+        storage_service.delete_template_resource_file(current["file_path"])
+        fields["file_path"] = None
+
+    prompt_changed = "prompt" in fields and fields["prompt"] != current["prompt"]
+    if prompt_changed and type_ in _PROMPT_TYPES and current["file_path"]:
+        # The media downloaded for the previous prompt does not answer the new
+        # one: drop it so the next search downloads a matching result.
         storage_service.delete_template_resource_file(current["file_path"])
         fields["file_path"] = None
 
     row = resource_dal.update(conn, resource_id, fields)
+    if prompt_changed and type_ in _PROMPT_TYPES:
+        # A new prompt is a new search: the results downloaded for the previous
+        # prompt do not apply, so the next search starts from the best result.
+        pre_edit_service.reset_prompt_history(conn, resource_id)
     return {"data": ResourceRead.model_validate(row).model_dump(by_alias=True)}
 
 

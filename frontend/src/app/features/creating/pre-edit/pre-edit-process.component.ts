@@ -1,7 +1,7 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Observable, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -362,6 +362,11 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Media name shown by the search loader (e.g. `image`, `video`, `audio`). */
+  searchingLabel(resource: GeneratedTemplateResource): string {
+    return (this.mediaKind(resource.type) || 'media').toLowerCase();
+  }
+
   placeholderIcon(type: string): string {
     switch (this.mediaKind(type)) {
       case 'IMAGE':
@@ -429,6 +434,20 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     return this.pending.has(key);
   }
 
+  /**
+   * True while the media of the resource is being searched: either the edited
+   * prompt is being saved and searched, or the user pressed Refresh.
+   */
+  isSearching(resource: GeneratedTemplateResource): boolean {
+    if (resource.id == null) {
+      return false;
+    }
+    return (
+      this.isBusy(this.resourceKey(resource, 'prompt')) ||
+      this.isBusy(this.resourceKey(resource, 'refresh'))
+    );
+  }
+
   resourceKey(resource: GeneratedTemplateResource, action: string): string {
     return `resource-${resource.id}-${action}`;
   }
@@ -463,7 +482,14 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.promptDraft = (event.target as HTMLInputElement).value;
   }
 
-  /** Saves the edited prompt; the backend drops the previous search result. */
+  /**
+   * Saves the edited prompt and searches it right away for a new media result.
+   *
+   * Saving a prompt drops the previous search result, so the resource is
+   * refreshed automatically: the user never has to press Refresh to resolve an
+   * edited prompt. A failed search is reported as an error notification while
+   * the updated prompt is kept.
+   */
   savePrompt(resource: GeneratedTemplateResource): void {
     if (resource.id == null) {
       return;
@@ -477,15 +503,51 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
       this.cancelEditPrompt();
       return;
     }
-    const key = this.resourceKey(resource, 'prompt');
-    this.mutate(
-      key,
-      this.resourceService.updatePrompt(resource.id, prompt),
-      // Saving a prompt drops the previous search result, so the resource has
-      // to be refreshed to fetch media for the new prompt.
-      'Prompt updated — press Refresh to search it again',
-      () => this.cancelEditPrompt(),
-    );
+    const id = resource.id;
+    const saveKey = this.resourceKey(resource, 'prompt');
+    if (this.pending.has(saveKey)) {
+      return;
+    }
+    const searchKey = this.resourceKey(resource, 'refresh');
+    this.pending.add(saveKey);
+    this.pending.add(searchKey);
+    this.resourceService
+      .updatePrompt(id, prompt)
+      .pipe(
+        // The new prompt is searched automatically for a new media result. A
+        // failed search is caught so the saved prompt still completes the flow.
+        switchMap(() =>
+          this.resourceService.refresh(id).pipe(
+            map(() => null as string | null),
+            catchError((err) => of((err.message as string) || 'No result was found.')),
+          ),
+        ),
+      )
+      .subscribe({
+        next: (searchError) => {
+          this.pending.delete(saveKey);
+          this.pending.delete(searchKey);
+          if (this.destroyed) {
+            return;
+          }
+          this.failedPreviews.delete(id);
+          this.cancelEditPrompt();
+          this.loadSuggestion();
+          if (searchError) {
+            this.notifications.error(searchError);
+            return;
+          }
+          this.notifications.success('Prompt updated and new result downloaded');
+        },
+        error: (err) => {
+          this.pending.delete(saveKey);
+          this.pending.delete(searchKey);
+          if (this.destroyed) {
+            return;
+          }
+          this.notifications.error(err.message);
+        },
+      });
   }
 
   /** Searches the prompt again and downloads a fresh SerpAPI result. */

@@ -355,6 +355,7 @@
 }
 
 .resource-preview {
+  position: relative;
   width: 96px;
   height: 72px;
   flex: 0 0 auto;
@@ -365,6 +366,16 @@
   border: 1px solid var(--app-border-subtle);
   border-radius: var(--app-radius-xs);
   overflow: hidden;
+}
+
+/* Covers the previous preview while the prompt is searched again. */
+.resource-preview-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-surface-sunken);
 }
 
 .resource-preview.resource-preview-audio {
@@ -428,6 +439,33 @@
 .resource-warning {
   color: var(--app-warning);
   font-size: 12px;
+}
+
+/* Inline "Searching image…" status shown while the prompt is searched. */
+.resource-searching {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-accent-cyan);
+  font-size: 12px;
+}
+
+.resource-searching-spinner {
+  flex: 0 0 auto;
+  --mdc-circular-progress-active-indicator-color: var(--app-accent-cyan);
+}
+
+/* Spinner inside a review button (Refresh / Save & search). */
+.button-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+  --mdc-circular-progress-active-indicator-color: var(--app-primary);
+}
+
+/* Filled buttons paint their label on the primary color. */
+.button-spinner-on-primary {
+  --mdc-circular-progress-active-indicator-color: var(--app-text-on-primary);
 }
 
 .resource-review {

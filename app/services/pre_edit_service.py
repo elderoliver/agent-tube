@@ -835,6 +835,23 @@ def _rotation_candidates(urls: list[str], used: list[str]) -> list[str]:
     return fresh + stale
 
 
+def reset_prompt_history(conn: sqlite3.Connection, resource_id: int) -> None:
+    """Forget the SerpAPI results already used for a generated resource.
+
+    Called when the prompt of a resource is edited: the new prompt is a new
+    search, so its best result has to be used instead of rotating past the
+    results downloaded for the previous prompt. Library resources keep no
+    history, so nothing is done for them.
+    """
+    row = resource_dal.get_by_id(conn, resource_id)
+    if row is None:
+        return
+    project_id = _generated_project_id(conn, row["template_id"])
+    if project_id is None:
+        return
+    clear_serpapi_history(project_id, resource_id)
+
+
 def refresh_prompt_resource(conn: sqlite3.Connection, resource_id: int) -> dict:
     """Search the prompt of a generated resource again and download the next result.
 

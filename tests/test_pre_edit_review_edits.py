@@ -1,6 +1,6 @@
 """Regression tests for editing/removing generated items in the review step.
 
-Two guarantees are covered:
+Three guarantees are covered:
 
 * ``read_suggestion`` rebuilds the served ``templates`` from the project-scoped
   ``tblTemplate`` rows, so editing a prompt, removing a resource/template or
@@ -8,7 +8,11 @@ Two guarantees are covered:
   renderer;
 * ``refresh_prompt_resource`` downloads the next SerpAPI result for the
   resource's prompt, records it in the project's SerpAPI history and removes
-  the previously downloaded file from the project's ``assets`` folder.
+  the previously downloaded file from the project's ``assets`` folder;
+* editing a prompt drops the media downloaded for the previous prompt and the
+  history of the results already used, so the search for the new prompt starts
+  again at its best result (the review step searches the edited prompt right
+  away instead of showing "no result was found").
 
 Run with ``python -m unittest tests.test_pre_edit_review_edits`` (pytest
 collects it as well).
@@ -174,6 +178,23 @@ class PreEditReviewEditTest(unittest.TestCase):
         self.conn.commit()
         self.saved = saved
 
+    def _edit_resource(self, resource_id: int, **fields) -> dict:
+        """Call the update endpoint with the form defaults FastAPI would pass."""
+        params: dict = {
+            "type": None,
+            "prompt": None,
+            "url": None,
+            "size_x": None,
+            "size_y": None,
+            "position_x": None,
+            "position_y": None,
+            "sort_order": None,
+            "time_ini": None,
+            "file": None,
+        }
+        params.update(fields)
+        return templates_router.update_resource(resource_id, conn=self.conn, **params)
+
     def _suggestion(self) -> dict:
         transcript = TranscriptRead(
             video="source.mp4",
@@ -261,6 +282,61 @@ class PreEditReviewEditTest(unittest.TestCase):
         self._patch_serpapi(SEARCH_URLS)
         updated = pre_edit_service.refresh_prompt_resource(self.conn, resource_id)
         self.assertEqual(Path(updated["file_path"]).name, "cat-1.png")
+
+    def test_editing_a_prompt_searches_it_from_the_best_result_again(self) -> None:
+        self._patch_serpapi(SEARCH_URLS)
+        self._persist()
+
+        resource_id = int(self._generated_resources("PROMPT_IMAGE")[0]["id"])
+        pre_edit_service.refresh_prompt_resource(self.conn, resource_id)
+        self.conn.commit()
+        self.assertEqual(
+            pre_edit_service.used_serpapi_urls(self.project_id, resource_id),
+            SEARCH_URLS[:2],
+        )
+
+        # Editing another field keeps the history of the searched prompt.
+        self._edit_resource(resource_id, size_x="240")
+        self.conn.commit()
+        self.assertEqual(
+            pre_edit_service.used_serpapi_urls(self.project_id, resource_id),
+            SEARCH_URLS[:2],
+        )
+
+        # A new prompt is a new search: the previous download is dropped and the
+        # results used for the old prompt no longer count as used.
+        previous = Path(resource_dal.get_by_id(self.conn, resource_id)["file_path"])
+        self._edit_resource(resource_id, prompt="dogs running")
+        self.conn.commit()
+
+        row = resource_dal.get_by_id(self.conn, resource_id)
+        self.assertEqual(row["prompt"], "dogs running")
+        self.assertIsNone(row["file_path"])
+        self.assertFalse(previous.exists())
+        self.assertEqual(
+            pre_edit_service.used_serpapi_urls(self.project_id, resource_id),
+            [],
+        )
+
+        # The search for the new prompt therefore starts at the best result.
+        updated = pre_edit_service.refresh_prompt_resource(self.conn, resource_id)
+        self.conn.commit()
+        self.assertEqual(Path(updated["file_path"]).name, "cat-1.png")
+        self.assertEqual(updated["prompt"], "dogs running")
+
+    def test_editing_an_unrelated_prompt_of_the_library_keeps_the_resource_history(self) -> None:
+        self._patch_serpapi(SEARCH_URLS)
+        self._persist()
+
+        # The library resource is not a generated project copy, so it owns no
+        # SerpAPI history and editing it never touches the project history.
+        prompt_entry = self._generated_resources("PROMPT_IMAGE")[0]
+        self._edit_resource(int(self.image_resource_id), prompt="library prompt")
+        self.conn.commit()
+        self.assertEqual(
+            pre_edit_service.used_serpapi_urls(self.project_id, int(prompt_entry["id"])),
+            [SEARCH_URLS[0]],
+        )
 
     def test_deleting_a_generated_resource_removes_its_asset_and_serpapi_history(self) -> None:
         self._patch_serpapi(SEARCH_URLS)
