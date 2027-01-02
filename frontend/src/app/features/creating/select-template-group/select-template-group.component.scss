@@ -1,0 +1,133 @@
+﻿.select-group-panel {
+  padding: 8px 0;
+}
+
+.hint {
+  color: var(--app-text-secondary);
+  margin: 0 0 16px;
+}
+
+.center-spinner {
+  margin: 24px auto;
+}
+
+.state-message {
+  color: var(--app-text-secondary);
+  padding: 16px 0;
+}
+
+.group-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.group-card {
+  cursor: pointer;
+  border: 1px solid var(--app-border-subtle);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    transform var(--app-transition);
+}
+
+.group-card:hover {
+  border-color: var(--app-accent-cyan);
+  box-shadow: var(--app-shadow-md);
+  transform: translateY(-3px);
+}
+
+.selected-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.selected-header > button {
+  align-self: flex-start;
+}
+
+.selected-name {
+  margin: 4px 0 0;
+  color: var(--app-text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.selected-desc {
+  margin: 2px 0 0;
+  color: var(--app-text-secondary);
+}
+
+.selection-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.selected-count {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.template-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  padding: 12px 14px;
+  transition:
+    background-color var(--app-transition),
+    border-color var(--app-transition);
+
+  &:hover {
+    background: var(--app-surface-hover);
+  }
+
+  // Highlight the row once its checkbox is ticked (Material 19 renders the
+  // checked class on the native input wrapper).
+  &:has(.mdc-checkbox--checked) {
+    background: var(--app-primary-soft);
+    border-color: var(--app-primary-border);
+  }
+}
+
+.template-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.template-name {
+  color: var(--app-text);
+  font-weight: 500;
+}
+
+.template-meta {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+
+.validation-row {
+  color: var(--app-error);
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

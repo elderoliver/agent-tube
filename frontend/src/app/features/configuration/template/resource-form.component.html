@@ -1,0 +1,77 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Resource' : 'Add Resource' }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type">
+        <mat-option *ngFor="let t of types" [value]="t.value">{{ t.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <ng-container *ngIf="fileType">
+      <input type="file" #fileInput (change)="onFileSelected($event)" hidden />
+      <div class="file-row">
+        <button mat-stroked-button type="button" (click)="fileInput.click()">Choose file</button>
+        <span class="file-name">{{ selectedFile ? selectedFile.name : 'No file selected' }}</span>
+      </div>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Or URL</mat-label>
+        <input matInput formControlName="url" placeholder="https://..." />
+        <mat-hint>Optional — a file or a URL can be left empty for the agent to fill in.</mat-hint>
+      </mat-form-field>
+    </ng-container>
+
+    <ng-container *ngIf="promptType">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Prompt</mat-label>
+        <textarea matInput formControlName="prompt" rows="3" placeholder="Search prompt (optional)"></textarea>
+        <mat-hint>Optional — resolved via SerpAPI search during the editing process.</mat-hint>
+      </mat-form-field>
+    </ng-container>
+
+    <div class="two-col">
+      <mat-form-field appearance="outline">
+        <mat-label>Size X</mat-label>
+        <input matInput type="number" min="1" formControlName="sizeX" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Size Y</mat-label>
+        <input matInput type="number" min="1" formControlName="sizeY" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Position X</mat-label>
+        <input matInput type="number" step="0.01" formControlName="positionX" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Position Y</mat-label>
+        <input matInput type="number" step="0.01" formControlName="positionY" placeholder="Optional" />
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Sort order</mat-label>
+      <input matInput type="number" min="0" step="1" formControlName="sortOrder" placeholder="Optional" />
+      <mat-hint>Optional — resources without a sort order are listed last.</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Time Ini</mat-label>
+      <input matInput formControlName="timeIni" placeholder="MM:SS (e.g. 01:35)" />
+      <mat-hint>Optional — timestamp where the resource starts appearing in the video.</mat-hint>
+    </mat-form-field>
+
+    <mat-progress-bar *ngIf="loading && selectedFile" mode="determinate" [value]="progress"></mat-progress-bar>
+
+    <div class="error-text" *ngIf="serverError">{{ serverError }}</div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="save()" [disabled]="loading">Save</button>
+</mat-dialog-actions>
