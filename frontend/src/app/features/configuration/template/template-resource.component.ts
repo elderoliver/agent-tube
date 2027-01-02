@@ -19,6 +19,14 @@ import {
 } from '../../../core/models/template';
 import { TemplateResource, isUrl } from '../../../core/models/resource';
 import {
+  DEFAULT_CANVAS_SIZE,
+  SizeRef,
+  fitBox,
+  fitSize,
+  positionSummary,
+  sizeSummary,
+} from '../../../core/models/format';
+import {
   AppliedEffect,
   EffectDefinition,
   effectIcon as resolveEffectIcon,
@@ -59,6 +67,8 @@ export class TemplateResourceComponent implements OnInit {
   loading = true;
   error: string | null = null;
   private failedPreviews = new Set<number>();
+  /** Natural size of each preview, measured while the card renders it. */
+  private naturalSizes = new Map<number, SizeRef>();
 
   constructor(
     private route: ActivatedRoute,
@@ -95,6 +105,7 @@ export class TemplateResourceComponent implements OnInit {
         this.template = template;
         this.resources = template.resources || [];
         this.failedPreviews.clear();
+        this.naturalSizes.clear();
         this.loading = false;
       },
       error: (err) => {
@@ -160,10 +171,70 @@ export class TemplateResourceComponent implements OnInit {
     this.failedPreviews.add(resource.id);
   }
 
+  /**
+   * Size of the template canvas, when both dimensions are configured.
+   * Position presets are calculated on it.
+   */
+  get templateSize(): SizeRef | null {
+    const template = this.template;
+    const width = Number(template?.sizeX);
+    const height = Number(template?.sizeY);
+    if (!template || !(width > 0) || !(height > 0)) {
+      return null;
+    }
+    return { width, height };
+  }
+
+  /** Natural size of a resource preview, measured while it was rendered. */
+  onPreviewLoad(resource: TemplateResource, event: Event): void {
+    const element = event.target as HTMLImageElement | HTMLVideoElement;
+    const width = element instanceof HTMLVideoElement ? element.videoWidth : element.naturalWidth;
+    const height =
+      element instanceof HTMLVideoElement ? element.videoHeight : element.naturalHeight;
+    if (width > 0 && height > 0) {
+      this.naturalSizes.set(resource.id, { width, height });
+    }
+  }
+
+  /**
+   * Canvas the position presets are calculated on: the template size, or the
+   * assumed standard canvas when it is not configured (matches the dialog).
+   */
+  get canvasSize(): SizeRef {
+    return this.templateSize ?? DEFAULT_CANVAS_SIZE;
+  }
+
+  /** Overlay size the renderer will place: resource box with the media fitted in. */
+  private overlaySize(resource: TemplateResource): SizeRef {
+    const box = fitBox(resource.sizeX, resource.sizeY, this.canvasSize);
+    const natural = this.naturalSizes.get(resource.id);
+    return natural ? fitSize(natural, box) : box;
+  }
+
+
+  /** "Full HD (1920 × 1080)" / "Custom (…)" / "Not set". */
+  sizeLabel(resource: TemplateResource): string {
+    return sizeSummary(resource.sizeX, resource.sizeY);
+  }
+
+  /** Preset name when the stored offsets match one, otherwise the raw pixels. */
+  positionLabel(resource: TemplateResource): string {
+    return positionSummary(
+      resource.positionX,
+      resource.positionY,
+      this.canvasSize,
+      this.overlaySize(resource),
+    );
+  }
+
+  templateSizeLabel(): string {
+    return sizeSummary(this.template?.sizeX, this.template?.sizeY);
+  }
+
   openCreate(): void {
     const ref = this.dialog.open(ResourceFormComponent, {
       width: '520px',
-      data: { templateId: this.templateId, resource: null },
+      data: { templateId: this.templateId, resource: null, templateSize: this.templateSize },
     });
     ref.afterClosed().subscribe((result) => {
       if (result) {
@@ -175,7 +246,7 @@ export class TemplateResourceComponent implements OnInit {
   openEdit(resource: TemplateResource): void {
     const ref = this.dialog.open(ResourceFormComponent, {
       width: '520px',
-      data: { templateId: this.templateId, resource },
+      data: { templateId: this.templateId, resource, templateSize: this.templateSize },
     });
     ref.afterClosed().subscribe((result) => {
       if (result) {

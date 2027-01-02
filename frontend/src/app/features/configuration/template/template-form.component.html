@@ -96,18 +96,46 @@
         Output &amp; behaviour
       </h3>
 
+      <div class="preset-panel">
+        <div class="preset-head">
+          <span class="preset-label">
+            <mat-icon aria-hidden="true">aspect_ratio</mat-icon>
+            Standard formats
+          </span>
+          <span class="preset-hint" *ngIf="sourceSize as source">
+            Formats larger than the source video ({{ source.width }} × {{ source.height }}) are
+            hidden.
+          </span>
+          <span class="preset-hint" *ngIf="!sourceSize">
+            Pick a standard format or type a custom size below.
+          </span>
+        </div>
+        <div class="preset-list">
+          <button
+            *ngFor="let preset of sizePresets"
+            type="button"
+            class="preset-chip"
+            [class.preset-chip-active]="activeSizePreset?.id === preset.id"
+            (click)="applySizePreset(preset)"
+          >
+            <span class="preset-name">{{ preset.label }}</span>
+            <span class="preset-dims">{{ preset.width }} × {{ preset.height }}</span>
+          </button>
+        </div>
+      </div>
+
       <div class="two-col">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Size X (px)</mat-label>
           <mat-icon matPrefix aria-hidden="true">swap_horiz</mat-icon>
           <input matInput type="number" min="1" formControlName="sizeX" placeholder="Optional" />
-          <mat-hint>Optional</mat-hint>
+          <mat-hint>{{ activeSizePreset ? activeSizePreset.label : 'Custom or optional' }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Size Y (px)</mat-label>
           <mat-icon matPrefix aria-hidden="true">swap_vert</mat-icon>
           <input matInput type="number" min="1" formControlName="sizeY" placeholder="Optional" />
-          <mat-hint>Optional</mat-hint>
+          <mat-hint>{{ activeSizePreset ? activeSizePreset.label : 'Custom or optional' }}</mat-hint>
         </mat-form-field>
       </div>
 

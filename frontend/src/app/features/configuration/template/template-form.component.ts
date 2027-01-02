@@ -14,11 +14,23 @@ import {
   templateCutsVideo,
   templateKeepsAudio,
 } from '../../../core/models/template';
+import {
+  SizePreset,
+  SizeRef,
+  findSizePreset,
+  sizePresetsFor,
+} from '../../../core/models/format';
 import { TemplateService } from '../../../core/services/template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
 export interface TemplateFormData {
   template: Template | null;
+  /**
+   * Resolution of the source video when the dialog is opened from a project.
+   * Standard formats that would not fit into it are hidden; when omitted (the
+   * global Configuration screen) every standard format is offered.
+   */
+  sourceSize?: SizeRef | null;
 }
 
 export interface FlagOption {
@@ -46,6 +58,9 @@ export class TemplateFormComponent {
   form: FormGroup;
   loading = false;
   serverError: string | null = null;
+
+  /** Standard formats offered by the picker (filtered by the source video). */
+  readonly sizePresets: SizePreset[];
 
   readonly keepAudioOptions: FlagOption[] = [
     { value: null, label: 'Not set (agent decides)' },
@@ -76,6 +91,7 @@ export class TemplateFormComponent {
       keepAudio: [null as OptionalFlag],
       cutVideo: [null as OptionalFlag],
     });
+    this.sizePresets = sizePresetsFor(data?.sourceSize ?? null);
     if (data?.template) {
       this.populate(data.template);
     }
@@ -83,6 +99,22 @@ export class TemplateFormComponent {
 
   get isEdit(): boolean {
     return !!this.data?.template;
+  }
+
+  /** Source video resolution when the dialog knows it (project-scoped). */
+  get sourceSize(): SizeRef | null {
+    return this.data?.sourceSize ?? null;
+  }
+
+  /** Standard format matching the current Size X / Size Y values, if any. */
+  get activeSizePreset(): SizePreset | null {
+    const value = this.form.value;
+    return findSizePreset(value.sizeX, value.sizeY, this.sizePresets);
+  }
+
+  /** Fill Size X / Size Y from a standard format. */
+  applySizePreset(preset: SizePreset): void {
+    this.form.patchValue({ sizeX: preset.width, sizeY: preset.height });
   }
 
   populate(t: Template): void {
