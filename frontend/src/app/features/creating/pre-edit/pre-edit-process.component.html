@@ -1,0 +1,334 @@
+<div class="pre-edit-panel">
+  <p class="hint">
+    AgentTube transcribes the audio of
+    <strong>{{ project?.name || 'your video' }}</strong>
+    with Whisper, then asks the saved AI agent for editing suggestions based on the transcript.
+  </p>
+
+  <div class="progress-card" *ngIf="running || starting">
+    <div class="progress-header">
+      <mat-icon class="progress-icon">graphic_eq</mat-icon>
+      <span class="progress-label">{{ statusMessage }}</span>
+      <span class="progress-percent">{{ progress }}%</span>
+    </div>
+    <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
+    <p class="progress-meta">
+      The transcription and AI analysis run in the background. Keep this page open to follow
+      the progress.
+    </p>
+  </div>
+
+  <div class="error-card" *ngIf="error && !running && !starting">
+    <p class="error-text">{{ error }}</p>
+    <button mat-stroked-button color="primary" type="button" (click)="start()">
+      Retry pre-editing
+    </button>
+  </div>
+
+  <div class="resume-state" *ngIf="resuming">
+    <mat-spinner diameter="28"></mat-spinner>
+    <span>Checking the last pre-editing run…</span>
+  </div>
+
+  <div class="start-card" *ngIf="canStart">
+    <mat-icon class="start-icon">auto_awesome</mat-icon>
+    <div class="start-body">
+      <h3>{{ settingsMissing ? 'Save the process settings first' : 'Ready to pre-edit' }}</h3>
+      <p *ngIf="settingsMissing">
+        The pre-editing process needs the process settings of
+        <strong>{{ project?.name || 'your project' }}</strong
+        >. Save them in the "Process Settings" step and come back to start the pre-editing.
+      </p>
+      <p *ngIf="!settingsMissing">
+        The pre-editing process does not start by itself. Use the button below to transcribe
+        <strong>{{ project?.name || 'your project' }}</strong> with Whisper and ask the saved AI
+        agent for editing suggestions. When it was already run, its transcript and generated
+        templates are shown right away.
+      </p>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="settingsMissing"
+      (click)="start()"
+    >
+      <mat-icon>play_arrow</mat-icon>
+      Start pre-editing
+    </button>
+  </div>
+
+  <ng-container *ngIf="transcript">
+    <div class="transcript-header">
+      <h3>Video Transcription</h3>
+      <div class="transcript-meta">
+        <span>{{ transcript.video }}</span>
+        <span>Model: {{ transcript.model }}</span>
+        <span>Language: {{ transcript.language || 'auto' }}</span>
+        <span>Mode: {{ transcript.mode || 'sentence' }}</span>
+        <span>Duration: {{ formatDuration(transcript.duration) }}</span>
+        <span>{{ transcriptLineCount }} {{ isWordMode ? 'word(s)' : 'segment(s)' }}</span>
+      </div>
+    </div>
+
+    <div class="transcript-lines" *ngIf="hasTranscriptLines; else emptyTranscript">
+      <ng-container *ngIf="isWordMode; else sentenceLines">
+        <div class="transcript-line word-line" *ngFor="let word of wordLines; trackBy: trackWord">
+          <span class="timestamp">
+            [{{ formatTimestamp(word.start) }} --&gt; {{ formatTimestamp(word.end) }}]
+          </span>
+          <span class="text">{{ word.text }}</span>
+        </div>
+      </ng-container>
+      <ng-template #sentenceLines>
+        <div class="transcript-line" *ngFor="let segment of transcript.segments; trackBy: trackSegment">
+          <span class="timestamp">
+            [{{ formatTimestamp(segment.start) }} --&gt; {{ formatTimestamp(segment.end) }}]
+          </span>
+          <span class="text">{{ segment.text }}</span>
+        </div>
+      </ng-template>
+    </div>
+
+    <ng-template #emptyTranscript>
+      <div class="empty-transcript">No speech was detected in this video.</div>
+    </ng-template>
+  </ng-container>
+
+  <ng-container *ngIf="suggestion">
+    <div class="suggestion-header">
+      <h3>Generated Templates</h3>
+      <div class="suggestion-meta">
+        <span *ngIf="suggestion.agentName">Agent: {{ suggestion.agentName }}</span>
+        <span *ngIf="suggestion.apiVendor">{{ providerLabel(suggestion.apiVendor) }}</span>
+        <span *ngIf="suggestion.model">Model: {{ suggestion.model }}</span>
+        <span *ngIf="suggestion.effort">Effort: {{ suggestion.effort }}</span>
+        <span *ngIf="suggestion.generatedAt">
+          Generated: {{ suggestion.generatedAt | date: 'short' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="generated-list" *ngIf="suggestion.templates?.length; else noTemplates">
+      <div class="generated-card" *ngFor="let t of suggestion.templates">
+        <div class="generated-card-header">
+          <strong class="generated-name">{{ t.templateName }}</strong>
+          <span class="generated-id">Template #{{ t.templateId }}</span>
+          <button
+            mat-icon-button
+            class="review-action review-action-danger"
+            color="warn"
+            type="button"
+            matTooltip="Remove template"
+            aria-label="Remove template"
+            [disabled]="isBusy(templateKey(t, 'delete'))"
+            (click)="removeTemplate(t)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <div class="generated-resources" *ngIf="t.resources?.length">
+          <div class="generated-resource" *ngFor="let r of t.resources">
+            <div
+              class="resource-preview"
+              [class.resource-preview-audio]="mediaKind(r.type) === 'AUDIO'"
+            >
+              <ng-container *ngIf="previewUrl(r) as src; else noPreview">
+                <img
+                  *ngIf="mediaKind(r.type) === 'IMAGE'"
+                  [src]="src"
+                  [alt]="r.prompt || r.action || 'Resource preview'"
+                  (error)="onPreviewError(r)"
+                />
+                <video
+                  *ngIf="mediaKind(r.type) === 'VIDEO'"
+                  [src]="src"
+                  controls
+                  preload="metadata"
+                  (error)="onPreviewError(r)"
+                ></video>
+                <audio
+                  *ngIf="mediaKind(r.type) === 'AUDIO'"
+                  [src]="src"
+                  controls
+                  preload="metadata"
+                  (error)="onPreviewError(r)"
+                ></audio>
+              </ng-container>
+              <ng-template #noPreview>
+                <mat-icon class="resource-preview-icon">{{ placeholderIcon(r.type) }}</mat-icon>
+              </ng-template>
+              <!-- Loader shown while the media of the prompt is being searched. -->
+              <div class="resource-preview-loader" *ngIf="isSearching(r)">
+                <mat-spinner diameter="22"></mat-spinner>
+              </div>
+            </div>
+
+            <div class="resource-body">
+              <div class="resource-row">
+                <span class="chip chip-type">{{ r.type }}</span>
+                <span class="chip chip-time" *ngIf="r.timeIni">{{ r.timeIni }}</span>
+                <span class="resource-action" [class.muted]="!r.action">{{ r.action || '—' }}</span>
+              </div>
+              <div class="resource-searching" *ngIf="isSearching(r)">
+                <mat-spinner diameter="14" class="resource-searching-spinner"></mat-spinner>
+                <span>Searching {{ searchingLabel(r) }}…</span>
+              </div>
+              <div class="resource-effects" *ngIf="r.effects?.length">
+                <span class="chip chip-effect" *ngFor="let e of r.effects">
+                  {{ e.effectName }}
+                  <button
+                    mat-icon-button
+                    class="chip-remove"
+                    type="button"
+                    [matTooltip]="'Remove effect ' + e.effectName"
+                    [attr.aria-label]="'Remove effect ' + e.effectName"
+                    [disabled]="isBusy(effectKey(r, e, 'delete'))"
+                    (click)="removeResourceEffect(r, e)"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </span>
+              </div>
+              <a
+                class="resource-file"
+                *ngIf="previewUrl(r) as src"
+                [href]="src"
+                target="_blank"
+                rel="noopener"
+              >
+                {{ isUrl(r.filePath) ? r.filePath : fileName(r) }}
+              </a>
+              <span class="resource-warning" *ngIf="r.warning && !isSearching(r)">{{
+                r.warning
+              }}</span>
+
+              <div class="resource-review">
+                <ng-container *ngIf="canEditPrompt(r)">
+                  <ng-container *ngIf="editingPromptId !== r.id; else promptEditor">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="startEditPrompt(r)"
+                    >
+                      <mat-icon>edit</mat-icon>
+                      Edit prompt
+                    </button>
+                    <button
+                      *ngIf="canRefresh(r)"
+                      mat-stroked-button
+                      color="primary"
+                      type="button"
+                      matTooltip="Search the prompt again for a new result"
+                      [disabled]="isBusy(resourceKey(r, 'refresh'))"
+                      (click)="refreshResource(r)"
+                    >
+                      <mat-spinner
+                        *ngIf="isBusy(resourceKey(r, 'refresh'))"
+                        diameter="18"
+                        class="button-spinner"
+                      ></mat-spinner>
+                      <mat-icon *ngIf="!isBusy(resourceKey(r, 'refresh'))">refresh</mat-icon>
+                      Refresh
+                    </button>
+                  </ng-container>
+                  <ng-template #promptEditor>
+                    <mat-form-field
+                      appearance="outline"
+                      class="prompt-field"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Search prompt</mat-label>
+                      <input
+                        matInput
+                        [value]="promptDraft"
+                        [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                        (input)="onPromptInput($event)"
+                        (keydown.enter)="savePrompt(r)"
+                        (keydown.escape)="cancelEditPrompt()"
+                      />
+                    </mat-form-field>
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="savePrompt(r)"
+                    >
+                      <mat-spinner
+                        *ngIf="isBusy(resourceKey(r, 'prompt'))"
+                        diameter="18"
+                        class="button-spinner button-spinner-on-primary"
+                      ></mat-spinner>
+                      <mat-icon *ngIf="!isBusy(resourceKey(r, 'prompt'))">search</mat-icon>
+                      {{ isBusy(resourceKey(r, 'prompt')) ? 'Searching…' : 'Save & search' }}
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="isBusy(resourceKey(r, 'prompt'))"
+                      (click)="cancelEditPrompt()"
+                    >
+                      Cancel
+                    </button>
+                  </ng-template>
+                </ng-container>
+                <button
+                  mat-icon-button
+                  class="review-action review-action-danger review-action-end"
+                  color="warn"
+                  type="button"
+                  matTooltip="Remove resource"
+                  aria-label="Remove resource"
+                  [disabled]="isBusy(resourceKey(r, 'delete'))"
+                  (click)="removeResource(r)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="generated-effects" *ngIf="t.effects?.length">
+          <div class="generated-effect" *ngFor="let e of t.effects">
+            <span class="chip chip-effect">{{ e.effectName }}</span>
+            <span class="effect-params" *ngIf="e.parameters?.length">{{ e.parameters.join(', ') }}</span>
+            <button
+              mat-icon-button
+              class="review-action review-action-danger"
+              color="warn"
+              type="button"
+              matTooltip="Remove effect"
+              [attr.aria-label]="'Remove effect ' + e.effectName"
+              [disabled]="isBusy(templateEffectKey(t, e, 'delete'))"
+              (click)="removeTemplateEffect(t, e)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noTemplates>
+      <div class="generated-empty">The agent did not select any templates.</div>
+    </ng-template>
+
+    <details class="raw-response" *ngIf="suggestion.content">
+      <summary>Raw agent response</summary>
+      <pre>{{ suggestion.content }}</pre>
+    </details>
+  </ng-container>
+
+  <div class="suggestion-pending" *ngIf="running && transcript && !suggestion">
+    <mat-icon class="suggestion-pending-icon">auto_awesome</mat-icon>
+    <span>Generating AI suggestions with the saved agent…</span>
+  </div>
+
+  <div class="suggestion-error" *ngIf="suggestionError && !suggestion">
+    Could not load AI suggestions: {{ suggestionError }}
+  </div>
+</div>

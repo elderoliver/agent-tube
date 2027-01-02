@@ -1,0 +1,63 @@
+<div class="view-work-shell">
+  <app-header [showConfigMenu]="false"></app-header>
+
+  <div *ngIf="loading" class="center">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="error && !loading" class="center error-state">
+    <p>{{ error }}</p>
+    <button mat-button routerLink="/">Back to Home</button>
+  </div>
+
+  <ng-container *ngIf="project && !loading">
+    <header class="project-header">
+      <h1>{{ project.name }}</h1>
+      <span class="status-chip">{{ statusLabel(project.status) }}</span>
+    </header>
+
+    <mat-stepper
+      [linear]="false"
+      [selectedIndex]="selectedStep"
+      (selectionChange)="onStepChange($event)"
+      labelPosition="bottom"
+    >
+      <mat-step label="Upload File" [completed]="currentStepIndex > 0">
+        <upload-component
+          [project]="project"
+          (uploaded)="onUploaded($event)"
+          (next)="goToNextStep()"
+        ></upload-component>
+      </mat-step>
+      <mat-step label="Select Template Group" [completed]="currentStepIndex > 1">
+        <select-template-group-component
+          [project]="project"
+          (selection)="onGroupSelection($event)"
+          (back)="goBackToUpload()"
+        ></select-template-group-component>
+      </mat-step>
+      <mat-step label="Process Settings" [completed]="currentStepIndex > 2">
+        <settings-component
+          [project]="project"
+          [selection]="selection"
+          (saved)="onSettingsSaved($event)"
+          (back)="goBackToUpload()"
+        ></settings-component>
+      </mat-step>
+      <mat-step label="Editing" [completed]="currentStepIndex > 3">
+        <pre-edit-process-component [project]="project"></pre-edit-process-component>
+        <div class="actions">
+          <button mat-raised-button color="primary" type="button" (click)="goToNextStep()">
+            Next
+          </button>
+        </div>
+      </mat-step>
+      <mat-step label="Job Done" [completed]="currentStepIndex > 4">
+        <job-done-component
+          [project]="project"
+          (completed)="onProjectCompleted($event)"
+        ></job-done-component>
+      </mat-step>
+    </mat-stepper>
+  </ng-container>
+</div>

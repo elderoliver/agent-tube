@@ -1,0 +1,189 @@
+// -----------------------------------------------------------------------------
+// AgentTube design tokens (see /color-palette.md).
+//
+// Source colours (dark theme):
+//   Deep Black  #080A14   main background
+//   Dark Navy   #151827   cards and panels
+//   Agent Red   #FF1744   primary buttons and actions
+//   Deep Red    #E60033   hover / active states
+//   Purple      #8B00FF   secondary accent
+//   Cyan        #00D9FF   secondary accent
+//   White       #FFFFFF   primary text
+//   Gray        #A7ACBD   secondary text
+//   Muted       #62697D   muted text
+//
+// The light theme keeps the same hues (Agent Red primary, purple / cyan accents)
+// on near-white surfaces. Accent hues are darkened so they stay AA-readable as
+// text on white.
+//
+// `theme-vars($theme)` emits the semantic custom properties consumed by the
+// global Material overrides (styles/_material.scss) and by every feature
+// stylesheet. `base-vars()` emits the theme-independent tokens.
+// -----------------------------------------------------------------------------
+
+/// Theme-independent tokens: shapes, motion, fonts.
+@mixin base-vars() {
+  --app-radius-xs: 6px;
+  --app-radius-sm: 10px;
+  --app-radius-md: 14px;
+  --app-radius-lg: 20px;
+  --app-radius-pill: 999px;
+
+  --app-transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --app-transition-slow: 240ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  --app-font-mono: 'Roboto Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+}
+
+/// Semantic colour tokens. `$theme` is either `dark` or `light`.
+@mixin theme-vars($theme) {
+  @if $theme == dark {
+    // ---- Surfaces -----------------------------------------------------------
+    --app-bg: #080a14;
+    --app-bg-elevated: #0d1020;
+    --app-bg-glow:
+      radial-gradient(1100px 620px at 8% -12%, rgba(139, 0, 255, 0.2), transparent 62%),
+      radial-gradient(900px 540px at 100% 0%, rgba(255, 23, 68, 0.16), transparent 58%);
+    --app-surface: #151827;
+    --app-surface-raised: #1c2136;
+    --app-surface-sunken: #0f1220;
+    --app-surface-hover: #1b2033;
+    --app-surface-overlay: #171b2c;
+    --app-media-bg: #05060d;
+
+    // ---- Borders ------------------------------------------------------------
+    --app-border-subtle: #1e2334;
+    --app-border: #262b3d;
+    --app-border-strong: #3d4459;
+
+    // ---- Text ---------------------------------------------------------------
+    --app-text: #ffffff;
+    --app-text-secondary: #a7acbd;
+    --app-text-muted: #62697d;
+    --app-text-disabled: rgba(167, 172, 189, 0.4);
+    --app-text-on-primary: #ffffff;
+
+    // ---- Brand / primary ----------------------------------------------------
+    --app-primary: #ff1744;
+    --app-primary-hover: #e60033;
+    --app-primary-active: #c4002b;
+    --app-primary-soft: rgba(255, 23, 68, 0.12);
+    --app-primary-soft-strong: rgba(255, 23, 68, 0.2);
+    --app-primary-border: rgba(255, 23, 68, 0.45);
+    --app-primary-shadow: 0 8px 20px rgba(255, 23, 68, 0.28);
+    --app-primary-shadow-hover: 0 10px 26px rgba(255, 23, 68, 0.4);
+
+    // ---- Accents ------------------------------------------------------------
+    --app-accent-purple: #8b00ff;
+    --app-accent-purple-soft: rgba(139, 0, 255, 0.16);
+    --app-accent-purple-border: rgba(139, 0, 255, 0.45);
+    --app-accent-cyan: #00d9ff;
+    --app-accent-cyan-soft: rgba(0, 217, 255, 0.12);
+    --app-accent-cyan-border: rgba(0, 217, 255, 0.4);
+
+    // ---- Status -------------------------------------------------------------
+    --app-warning: #ffab00;
+    --app-warning-soft: rgba(255, 171, 0, 0.12);
+    --app-warning-border: rgba(255, 171, 0, 0.35);
+    --app-error: #ff1744;
+    --app-error-soft: rgba(255, 23, 68, 0.12);
+    --app-error-border: rgba(255, 23, 68, 0.4);
+
+    // ---- Inverted surfaces (tooltips, snackbars) ----------------------------
+    --app-inverse-surface: #f2f4fa;
+    --app-inverse-on-surface: #0f1424;
+    --app-inverse-accent: #c4002b;
+
+    // ---- Interaction --------------------------------------------------------
+    --app-state-hover: rgba(255, 255, 255, 0.06);
+    --app-state-focus: rgba(255, 255, 255, 0.1);
+    --app-state-pressed: rgba(255, 255, 255, 0.14);
+    --app-ripple: rgba(255, 255, 255, 0.16);
+    --app-focus-ring: 0 0 0 3px rgba(0, 217, 255, 0.35);
+    --app-scrim: rgba(3, 5, 12, 0.66);
+
+    // ---- Elevation ----------------------------------------------------------
+    --app-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --app-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
+    --app-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+    // ---- Misc ---------------------------------------------------------------
+    --app-progress-track: rgba(98, 105, 125, 0.28);
+    --app-scrollbar-thumb: #2b3245;
+    --app-scrollbar-thumb-hover: #3d4459;
+  } @else {
+    // ---- Surfaces -----------------------------------------------------------
+    --app-bg: #f3f5fa;
+    --app-bg-elevated: #ffffff;
+    --app-bg-glow:
+      radial-gradient(1100px 620px at 8% -12%, rgba(139, 0, 255, 0.1), transparent 62%),
+      radial-gradient(900px 540px at 100% 0%, rgba(255, 23, 68, 0.09), transparent 58%);
+    --app-surface: #ffffff;
+    --app-surface-raised: #f2f4fa;
+    --app-surface-sunken: #eceff6;
+    --app-surface-hover: #f5f7fc;
+    --app-surface-overlay: #ffffff;
+    --app-media-bg: #0f1424;
+
+    // ---- Borders ------------------------------------------------------------
+    --app-border-subtle: #eceff6;
+    --app-border: #dfe3ee;
+    --app-border-strong: #b6bdce;
+
+    // ---- Text ---------------------------------------------------------------
+    --app-text: #0f1424;
+    --app-text-secondary: #4c5468;
+    --app-text-muted: #7b8296;
+    --app-text-disabled: rgba(15, 20, 36, 0.38);
+    --app-text-on-primary: #ffffff;
+
+    // ---- Brand / primary ----------------------------------------------------
+    --app-primary: #e60033;
+    --app-primary-hover: #c4002b;
+    --app-primary-active: #a30024;
+    --app-primary-soft: rgba(230, 0, 51, 0.08);
+    --app-primary-soft-strong: rgba(230, 0, 51, 0.14);
+    --app-primary-border: rgba(230, 0, 51, 0.4);
+    --app-primary-shadow: 0 6px 16px rgba(230, 0, 51, 0.22);
+    --app-primary-shadow-hover: 0 10px 22px rgba(230, 0, 51, 0.3);
+
+    // ---- Accents ------------------------------------------------------------
+    --app-accent-purple: #7a00e6;
+    --app-accent-purple-soft: rgba(122, 0, 230, 0.08);
+    --app-accent-purple-border: rgba(122, 0, 230, 0.32);
+    --app-accent-cyan: #007b9e;
+    --app-accent-cyan-soft: rgba(0, 123, 158, 0.1);
+    --app-accent-cyan-border: rgba(0, 123, 158, 0.32);
+
+    // ---- Status -------------------------------------------------------------
+    --app-warning: #9a5b00;
+    --app-warning-soft: rgba(255, 171, 0, 0.16);
+    --app-warning-border: rgba(154, 91, 0, 0.32);
+    --app-error: #d5002e;
+    --app-error-soft: rgba(213, 0, 46, 0.08);
+    --app-error-border: rgba(213, 0, 46, 0.3);
+
+    // ---- Inverted surfaces (tooltips, snackbars) ----------------------------
+    --app-inverse-surface: #171b2c;
+    --app-inverse-on-surface: #ffffff;
+    --app-inverse-accent: #ff6b85;
+
+    // ---- Interaction --------------------------------------------------------
+    --app-state-hover: rgba(15, 20, 36, 0.05);
+    --app-state-focus: rgba(15, 20, 36, 0.08);
+    --app-state-pressed: rgba(15, 20, 36, 0.12);
+    --app-ripple: rgba(15, 20, 36, 0.12);
+    --app-focus-ring: 0 0 0 3px rgba(0, 123, 158, 0.28);
+    --app-scrim: rgba(15, 20, 36, 0.45);
+
+    // ---- Elevation ----------------------------------------------------------
+    --app-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.08);
+    --app-shadow-md: 0 12px 28px rgba(15, 23, 42, 0.12);
+    --app-shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.18);
+
+    // ---- Misc ---------------------------------------------------------------
+    --app-progress-track: rgba(15, 20, 36, 0.08);
+    --app-scrollbar-thumb: #c9cfdd;
+    --app-scrollbar-thumb-hover: #a8b0c2;
+  }
+}

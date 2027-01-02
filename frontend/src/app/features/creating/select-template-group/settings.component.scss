@@ -1,0 +1,47 @@
+﻿.settings-panel {
+  padding: 8px 0;
+}
+
+.hint {
+  color: var(--app-text-secondary);
+  margin: 0 0 20px;
+}
+
+.selection-summary {
+  display: block;
+  margin-top: 4px;
+  color: var(--app-accent-cyan);
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.section h3 {
+  margin: 0 0 12px;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+}
+
+.grid.two {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.error-text {
+  color: var(--app-error);
+  margin: 8px 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

@@ -1,0 +1,53 @@
+<header class="topbar">
+  <a class="brand" routerLink="/" title="Go to the main page" aria-label="AgentTube — go to the main page">
+    <img src="logo.png" alt="AgentTube logo" class="brand-logo" />
+    <div class="brand-copy">
+      <h1 class="brand-title">AgentTube</h1>
+      <p class="brand-subtitle">AI-powered video editing agent</p>
+    </div>
+  </a>
+  <div class="topbar-actions">
+    <ng-container *ngIf="showConfigMenu">
+      <button mat-button [matMenuTriggerFor]="configMenu">
+        <mat-icon>settings</mat-icon>
+        Configuration
+      </button>
+      <mat-menu #configMenu="matMenu">
+        <button
+          mat-menu-item
+          routerLink="/configuration/agents"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>smart_toy</mat-icon>
+          Agents
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/groups"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>folder</mat-icon>
+          Template Groups
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/templates"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>description</mat-icon>
+          Templates
+        </button>
+        <button
+          mat-menu-item
+          routerLink="/configuration/effects"
+          routerLinkActive="config-menu-item-active"
+        >
+          <mat-icon>auto_awesome</mat-icon>
+          Effects
+        </button>
+      </mat-menu>
+    </ng-container>
+    <theme-toggle></theme-toggle>
+    <ng-content></ng-content>
+  </div>
+</header>

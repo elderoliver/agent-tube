@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic>=2.11
+pydantic-settings>=2.10
+python-multipart>=0.0.9
+langchain>=0.3
+langchain-openai>=0.3
+langchain-deepseek>=0.1
+openai-whisper>=20250625
+moviepy>=2.2
+requests>=2.32
