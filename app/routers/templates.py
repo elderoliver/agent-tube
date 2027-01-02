@@ -14,7 +14,7 @@ from app.errors import ApiError
 from app.models.effect import EffectRead
 from app.models.resource import RESOURCE_TYPES, ResourceRead
 from app.models.template import TemplateCreate, TemplateRead, TemplateSummary, TemplateUpdate
-from app.services import pre_edit_service, storage_service
+from app.services import media_service, pre_edit_service, storage_service
 from app.utils import normalize_time_ini, utc_now_iso
 
 router = APIRouter(prefix="/api", tags=["templates"])
@@ -262,6 +262,26 @@ def get_resource_file(resource_id: int, conn=Depends(get_db)):
     if path is None:
         raise ApiError(404, "RESOURCE_FILE_NOT_FOUND", "Resource file not found.")
     return FileResponse(path)
+
+
+@router.get("/resources/{resource_id}/properties")
+def get_resource_properties(resource_id: int, conn=Depends(get_db)) -> dict:
+    """Return the technical properties of a resource file.
+
+    Size, format, codecs and bitrates are probed on demand (see
+    ``media_service.probe_media``) when the Properties panel of the review step
+    is expanded, so no metadata has to be stored or refreshed per upload.
+    """
+    row = _resource_or_404(conn, resource_id)
+    if _is_remote_url(row["file_path"]):
+        # Only downloaded files can be probed: an unfetched prompt result has
+        # no local media yet.
+        raise ApiError(404, "RESOURCE_FILE_NOT_FOUND", "Resource file not found.")
+    path = storage_service.resolve_template_resource_file(row["file_path"])
+    properties = media_service.probe_media(path, row["type"]) if path is not None else None
+    if properties is None:
+        raise ApiError(404, "RESOURCE_FILE_NOT_FOUND", "Resource file not found.")
+    return {"data": properties}
 
 
 @router.post("/templates/{template_id}/resources", status_code=201)

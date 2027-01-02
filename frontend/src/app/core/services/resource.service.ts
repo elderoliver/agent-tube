@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ResourceProperties } from '../models/media';
 import { TemplateResource } from '../models/resource';
 import { ApiService } from './api.service';
 
@@ -13,6 +14,11 @@ export class ResourceService {
 
   getById(id: number): Observable<TemplateResource> {
     return this.api.get<TemplateResource>(`/resources/${id}`);
+  }
+
+  /** Reads the size, format, codecs and bitrates of the stored file. */
+  getProperties(id: number): Observable<ResourceProperties> {
+    return this.api.get<ResourceProperties>(`/resources/${id}/properties`);
   }
 
   create(templateId: number, formData: FormData, onProgress?: (pct: number) => void): Observable<TemplateResource> {

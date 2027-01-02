@@ -15,6 +15,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { JobStatus, RenderJobStatus } from '../../../core/models/job';
+import {
+  formatDuration as formatMediaDuration,
+  formatFps as formatMediaFps,
+  formatResolution as formatMediaResolution,
+  formatSize as formatMediaSize,
+} from '../../../core/models/media';
 import { Project } from '../../../core/models/project';
 import { FinalFile, RenderLogEntry } from '../../../core/models/result';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -381,34 +387,19 @@ export class JobDoneComponent implements OnInit, OnDestroy {
 
   /** Formats seconds as `M:SS` (or `H:MM:SS` past one hour). */
   formatDuration(seconds: number | null | undefined): string {
-    const total = Math.max(0, Math.round(seconds || 0));
-    const hours = Math.floor(total / 3600);
-    const minutes = Math.floor(total / 60) % 60;
-    const secs = total % 60;
-    const pad = (value: number) => value.toString().padStart(2, '0');
-    return hours ? `${hours}:${pad(minutes)}:${pad(secs)}` : `${minutes}:${pad(secs)}`;
+    return formatMediaDuration(seconds);
   }
 
   formatSize(bytes: number | null | undefined): string {
-    const value = Math.max(0, bytes || 0);
-    if (value >= 1024 * 1024 * 1024) {
-      return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
-    if (value >= 1024 * 1024) {
-      return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-    }
-    if (value >= 1024) {
-      return `${(value / 1024).toFixed(1)} KB`;
-    }
-    return `${value} B`;
+    return formatMediaSize(bytes);
   }
 
   formatResolution(width: number | null | undefined, height: number | null | undefined): string {
-    return width && height ? `${width} x ${height}` : '—';
+    return formatMediaResolution(width, height);
   }
 
   formatFps(fps: number | null | undefined): string {
-    return fps ? `${Math.round(fps * 100) / 100} fps` : '—';
+    return formatMediaFps(fps);
   }
 }
 

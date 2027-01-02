@@ -12,6 +12,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Project } from '../../../core/models/project';
 import { PreEditJobStatus } from '../../../core/models/job';
+import {
+  PropertyRow,
+  ResourceProperties,
+  propertyRows as buildPropertyRows,
+} from '../../../core/models/media';
 import { isPromptType, isUrl } from '../../../core/models/resource';
 import {
   GeneratedTemplate,
@@ -22,6 +27,8 @@ import {
 import { Transcript, TranscriptSegment, TranscriptWord } from '../../../core/models/transcript';
 import { providerLabel } from '../../../core/models/agent';
 import { ConfirmDialogComponent } from '../../../core/components/confirm-dialog/confirm-dialog.component';
+import { ImageViewerComponent } from '../../../core/components/image-viewer/image-viewer.component';
+import { ResourcePropertiesComponent } from '../../../core/components/resource-properties/resource-properties.component';
 import { EffectsService } from '../../../core/services/effects.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProcessService } from '../../../core/services/process.service';
@@ -42,6 +49,7 @@ const POLL_INTERVAL_MS = 2000;
     MatProgressBarModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    ResourcePropertiesComponent,
   ],
   templateUrl: './pre-edit-process.component.html',
   styleUrls: ['./pre-edit-process.component.scss'],
@@ -71,6 +79,14 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
   private failedPreviews = new Set<number>();
   /** Keys of in-flight review edits (used to disable their buttons). */
   private pending = new Set<string>();
+  /** Resource ids whose collapsible Properties panel is expanded. */
+  private openProperties = new Set<number>();
+  /** File properties already read, keyed by resource id. */
+  private properties = new Map<number, ResourceProperties>();
+  /** Resource ids whose properties request is still running. */
+  private loadingProperties = new Set<number>();
+  /** Failure message of the properties request, keyed by resource id. */
+  private propertiesFailures = new Map<number, string>();
 
   constructor(
     private processService: ProcessService,
@@ -210,7 +226,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
       this.wordLines = this.buildWordLines(savedTranscript);
       this.suggestion = savedSuggestion;
       this.suggestionError = null;
-      this.failedPreviews.clear();
+      this.clearResourceDetails();
       if (errorMessage && !savedTranscript && !savedSuggestion) {
         this.fail(errorMessage);
       }
@@ -230,7 +246,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     this.suggestion = null;
     this.suggestionError = null;
     this.wordLines = [];
-    this.failedPreviews.clear();
+    this.clearResourceDetails();
     this.cancelEditPrompt();
     this.processService.startPreEdit(this.project.id).subscribe({
       next: () => {
@@ -327,7 +343,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
         }
         this.suggestion = suggestion;
         this.suggestionError = null;
-        this.failedPreviews.clear();
+        this.clearResourceDetails();
       },
       error: (err) => {
         if (this.destroyed) {
@@ -417,6 +433,130 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
     if (resource.id != null) {
       this.failedPreviews.add(resource.id);
     }
+  }
+
+  /**
+   * Opens the lightbox with the preview of an image resource. The property
+   * rows are attached when they were already read for the review card.
+   */
+  openImageViewer(resource: GeneratedTemplateResource): void {
+    const src = this.previewUrl(resource);
+    if (!src) {
+      return;
+    }
+    const properties = this.propertiesOf(resource);
+    this.dialog.open(ImageViewerComponent, {
+      data: {
+        src,
+        alt: resource.prompt || resource.action || 'Resource preview',
+        title: this.fileName(resource) || resource.prompt || resource.action || 'Image',
+        rows: properties ? this.propertyRows(properties) : [],
+      },
+      maxWidth: '96vw',
+      maxHeight: '96vh',
+    });
+  }
+
+  /** True when the stored file can be inspected: only local files can be probed. */
+  canShowProperties(resource: GeneratedTemplateResource): boolean {
+    return resource.id != null && !isUrl(resource.filePath);
+  }
+
+  /** True while the Properties panel of the resource is expanded. */
+  isPropertiesOpen(resource: GeneratedTemplateResource): boolean {
+    return resource.id != null && this.openProperties.has(resource.id);
+  }
+
+  /** True while the properties of the resource are being read. */
+  isPropertiesLoading(resource: GeneratedTemplateResource): boolean {
+    return resource.id != null && this.loadingProperties.has(resource.id);
+  }
+
+  /** Properties already read for the resource, if any. */
+  propertiesOf(resource: GeneratedTemplateResource): ResourceProperties | null {
+    if (resource.id == null) {
+      return null;
+    }
+    return this.properties.get(resource.id) ?? null;
+  }
+
+  /** Failure message of the last properties request of the resource. */
+  propertiesError(resource: GeneratedTemplateResource): string | null {
+    if (resource.id == null) {
+      return null;
+    }
+    return this.propertiesFailures.get(resource.id) ?? null;
+  }
+
+  /** Label/value rows shown in the Properties panel and the image lightbox. */
+  propertyRows(properties: ResourceProperties): PropertyRow[] {
+    return buildPropertyRows(properties);
+  }
+
+  /**
+   * Expands or collapses the Properties panel of a resource. The file is read
+   * on the first expand and cached until the media of the resource changes.
+   */
+  toggleProperties(resource: GeneratedTemplateResource): void {
+    const id = resource.id;
+    if (id == null) {
+      return;
+    }
+    if (this.openProperties.has(id)) {
+      this.openProperties.delete(id);
+      return;
+    }
+    this.openProperties.add(id);
+    if (this.properties.has(id) || this.loadingProperties.has(id)) {
+      return;
+    }
+    this.loadProperties(id);
+  }
+
+  /** Reads the properties of a resource and keeps the answer for its card. */
+  private loadProperties(id: number): void {
+    this.loadingProperties.add(id);
+    this.propertiesFailures.delete(id);
+    this.resourceService.getProperties(id).subscribe({
+      next: (properties) => {
+        this.loadingProperties.delete(id);
+        if (this.destroyed) {
+          return;
+        }
+        this.properties.set(id, properties);
+      },
+      error: (err) => {
+        this.loadingProperties.delete(id);
+        if (this.destroyed) {
+          return;
+        }
+        this.propertiesFailures.set(id, err.message || 'The properties could not be read.');
+      },
+    });
+  }
+
+  /**
+   * Drops the cached properties of a resource whose media was replaced and
+   * reads them again while its panel stays open.
+   */
+  private forgetProperties(id: number): void {
+    this.properties.delete(id);
+    this.propertiesFailures.delete(id);
+    if (this.openProperties.has(id) && !this.loadingProperties.has(id)) {
+      this.loadProperties(id);
+    }
+  }
+
+  /**
+   * Drops the per-resource details of the review cards (failed previews and the
+   * cached properties) whenever a new suggestion replaces the shown one, so a
+   * resource that is gone or whose media changed starts from scratch.
+   */
+  private clearResourceDetails(): void {
+    this.failedPreviews.clear();
+    this.openProperties.clear();
+    this.properties.clear();
+    this.propertiesFailures.clear();
   }
 
   /** True when the resource prompt can be edited and searched again. */
@@ -531,6 +671,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
             return;
           }
           this.failedPreviews.delete(id);
+          this.forgetProperties(id);
           this.cancelEditPrompt();
           this.loadSuggestion();
           if (searchError) {
@@ -562,6 +703,7 @@ export class PreEditProcessComponent implements OnInit, OnDestroy {
       'Resource refreshed',
       () => {
         this.failedPreviews.delete(id);
+        this.forgetProperties(id);
       },
     );
   }

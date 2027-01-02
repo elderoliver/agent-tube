@@ -988,6 +988,8 @@ Files and responsibilities:
   - `PUT /api/resources/{resourceId}` → update resource (can replace file).
   - `DELETE /api/resources/{resourceId}` → delete resource and its effects.
   - `GET /api/resources/{resourceId}` → resource detail.
+  - `GET /api/resources/{resourceId}/properties` → technical properties of the
+    stored file (see Step 8); 404 for remote URLs and missing files.
 
 Validation rules:
 - Template type must be 1 or 2.
@@ -1639,6 +1641,13 @@ Files and responsibilities:
     - On success update `tblProject.source_file`, `step = 1`,
       `status = 'PRE_EDIT_DONE'`.
     - On failure set job `ERROR` and leave the original source untouched.
+- `app/routers/templates.py`:
+  - `GET /api/resources/{resourceId}/properties` → technical properties of a
+    locally-stored resource file, probed on demand by
+    `app/services/media_service.py::probe_media` (Pillow for images, the ffmpeg
+    banner for video/audio) and returned as `{ data: {...} }`; 404
+    `RESOURCE_FILE_NOT_FOUND` for remote URLs and missing files. Nothing is
+    stored: the UI asks for it only when a resource card is inspected.
 - `app/routers/process.py`:
   - `POST /api/projects/{projectId}/pre-edit/start` → validates project state;
     creates `PRE_EDIT_ANALYSIS` job; runs transcription + plan generation in
@@ -1670,6 +1679,13 @@ Error handling:
 
 Files and responsibilities:
 - `core/models/segment.ts`, `core/models/job.ts`, `core/models/pre-edit-plan.ts`.
+- `core/models/media.ts` — technical properties of a media file
+  (`ResourceProperties`, `propertyRows()`) and the formatters the Properties
+  panel and the image lightbox use.
+- `core/components/image-viewer/image-viewer.component.ts` — zoomable image
+  lightbox dialog.
+- `core/components/resource-properties/resource-properties.component.ts` —
+  panel with the property rows of a resource.
 - `core/services/process.service.ts`:
   - `startPreEdit(projectId)`
   - `getPreEditStatus(projectId)` (poll every 2s)
@@ -1701,6 +1717,40 @@ Files and responsibilities:
 - Update `ViewWorkComponent`:
   - Render `PreEditProcessComponent` for the pre-editing stage.
   - Highlight the "Pre-Editing Process" stepper step.
+
+### Implementation note — Generated template cards (as implemented)
+
+The suggestion is reviewed as a list of generated templates; every resource of
+a template is one card (`generated-resource`) with its preview and its review
+actions.
+
+- Previews: images, videos and audio files are served by
+  `GET /api/resources/{resourceId}/file`; remote (unfetched) URLs are used
+  directly. A preview that fails to load falls back to the type icon.
+- Image lightbox: an image preview is a button (`resource-preview-zoom`) that
+  opens `core/components/image-viewer`, a Material dialog with the same
+  source, a toolbar (zoom out / zoom level / zoom in / fit / close), zoom
+  steps of `1x, 1.5x, 2x, 3x, 4x` where `1x` fits the image into the stage and
+  the property rows of the image underneath when they are already loaded.
+- Properties panel: the `Properties` button of a card expands
+  `core/components/resource-properties` below it (loading spinner, error
+  message and one label/value cell per property in a `minmax(190px, 1fr)`
+  grid). The file is probed on the first expand through
+  `GET /api/resources/{resourceId}/properties` and the answer is cached per
+  resource until its media changes: a prompt edit or a refresh drops it and
+  re-reads it while the panel stays open. Only local files can be probed, so
+  the button is hidden for remote URLs, and the cached properties are cleared
+  when a new suggestion replaces the shown one.
+- Rows come from `propertyRows()` in `core/models/media.ts`, which only returns
+  the values that apply to the media kind: dimensions and aspect ratio
+  (images/videos), duration, frame rate, video codec with its profile and both
+  bitrates (videos), audio codec / sample rate / channels / bitrate (videos
+  with an audio track and audio files, "No audio track" otherwise), format,
+  file size and file name. A file ffmpeg cannot read shows the `warning` of the
+  payload instead of values.
+- The formatting helpers of that module (`formatDuration`, `formatSize`,
+  `formatResolution`, `formatFps`, `formatBitrate`, ...) are shared with the
+  Job Done step.
 
 ### Completion Status
 

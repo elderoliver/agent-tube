@@ -394,6 +394,23 @@
   width: calc(100% - 12px);
 }
 
+/* Image previews open the lightbox, so the whole box is clickable. */
+.resource-preview-zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+/* A bare button has no Material focus indicator, so draw one inside the box. */
+.resource-preview-zoom:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
 .resource-preview-icon {
   font-size: 28px;
   width: 28px;
@@ -423,21 +440,22 @@
   gap: 6px;
 }
 
+/* Colour and hover underline come from the global `a` rule in styles.scss. */
 .resource-file {
-  color: var(--app-accent-cyan);
   font-size: 12px;
-  text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.resource-file:hover {
-  text-decoration: underline;
-}
-
 .resource-warning {
   color: var(--app-warning);
+  font-size: 12px;
+}
+
+/* Reveals the properties; kept as a quiet action in the review row. */
+.properties-toggle {
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 

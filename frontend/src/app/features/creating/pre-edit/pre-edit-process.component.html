@@ -135,12 +135,21 @@
               [class.resource-preview-audio]="mediaKind(r.type) === 'AUDIO'"
             >
               <ng-container *ngIf="previewUrl(r) as src; else noPreview">
-                <img
+                <!-- Images open in the lightbox so the review can check details. -->
+                <button
                   *ngIf="mediaKind(r.type) === 'IMAGE'"
-                  [src]="src"
-                  [alt]="r.prompt || r.action || 'Resource preview'"
-                  (error)="onPreviewError(r)"
-                />
+                  class="resource-preview-zoom"
+                  type="button"
+                  matTooltip="Enlarge image"
+                  [attr.aria-label]="'Enlarge ' + fileName(r)"
+                  (click)="openImageViewer(r)"
+                >
+                  <img
+                    [src]="src"
+                    [alt]="r.prompt || r.action || 'Resource preview'"
+                    (error)="onPreviewError(r)"
+                  />
+                </button>
                 <video
                   *ngIf="mediaKind(r.type) === 'VIDEO'"
                   [src]="src"
@@ -276,6 +285,17 @@
                   </ng-template>
                 </ng-container>
                 <button
+                  *ngIf="canShowProperties(r)"
+                  mat-button
+                  type="button"
+                  class="properties-toggle"
+                  [attr.aria-expanded]="isPropertiesOpen(r)"
+                  (click)="toggleProperties(r)"
+                >
+                  <mat-icon>{{ isPropertiesOpen(r) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                  Properties
+                </button>
+                <button
                   mat-icon-button
                   class="review-action review-action-danger review-action-end"
                   color="warn"
@@ -289,6 +309,13 @@
                 </button>
               </div>
             </div>
+
+            <resource-properties
+              *ngIf="canShowProperties(r) && isPropertiesOpen(r)"
+              [properties]="propertiesOf(r)"
+              [loading]="isPropertiesLoading(r)"
+              [error]="propertiesError(r)"
+            ></resource-properties>
           </div>
         </div>
 
